@@ -1,0 +1,27 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: tiquetes-service
+  datasource:
+    # En Docker se toman de compose.yaml; en local se usan los valores por defecto
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/tiquetes}
+    username: ${DB_USER:tiquetes}
+    password: ${DB_PASSWORD:tiquetes}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+# Llamada síncrona a plazos-service (RQ-01: el timeout debe estar declarado)
+plazos:
+  url: ${PLAZOS_URL:http://localhost:8082}
+  timeout-conexion: 1s
+  timeout-lectura: 1s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
