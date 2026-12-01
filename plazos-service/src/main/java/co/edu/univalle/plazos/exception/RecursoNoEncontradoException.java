@@ -1,4 +1,4 @@
-package co.edu.univalle.tiquetes.exception;
+package co.edu.univalle.plazos.exception;
 
 public class RecursoNoEncontradoException extends RuntimeException {
 
