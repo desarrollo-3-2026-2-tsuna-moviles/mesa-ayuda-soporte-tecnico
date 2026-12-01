@@ -1,0 +1,15 @@
+# Pruebas: base de datos en memoria, no hace falta PostgreSQL ni Docker
+spring:
+  datasource:
+    url: jdbc:h2:mem:tiquetes;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+# Apunta a un puerto donde no hay nada: simula plazos-service caído
+plazos:
+  url: http://localhost:1
+  timeout-conexion: 1s
+  timeout-lectura: 1s

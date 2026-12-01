@@ -1,0 +1,108 @@
+package co.edu.univalle.tiquetes.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.LocalDateTime;
+
+/** Un reporte de soporte técnico. El id es el número único del reporte. */
+@Entity
+@Table(name = "tiquetes")
+public class Tiquete {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 120)
+    private String titulo;
+
+    @Column(nullable = false, length = 2000)
+    private String descripcion;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Categoria categoria;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Prioridad prioridad;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private EstadoTiquete estado;
+
+    @Column(nullable = false)
+    private LocalDateTime fechaCreacion;
+
+    /** Se llena cuando se calcule el plazo (RF-03). Puede quedar vacío. */
+    private LocalDateTime vencimiento;
+
+    public Tiquete() {
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getTitulo() {
+        return titulo;
+    }
+
+    public void setTitulo(String titulo) {
+        this.titulo = titulo;
+    }
+
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
+    }
+
+    public Categoria getCategoria() {
+        return categoria;
+    }
+
+    public void setCategoria(Categoria categoria) {
+        this.categoria = categoria;
+    }
+
+    public Prioridad getPrioridad() {
+        return prioridad;
+    }
+
+    public void setPrioridad(Prioridad prioridad) {
+        this.prioridad = prioridad;
+    }
+
+    public EstadoTiquete getEstado() {
+        return estado;
+    }
+
+    public void setEstado(EstadoTiquete estado) {
+        this.estado = estado;
+    }
+
+    public LocalDateTime getFechaCreacion() {
+        return fechaCreacion;
+    }
+
+    public void setFechaCreacion(LocalDateTime fechaCreacion) {
+        this.fechaCreacion = fechaCreacion;
+    }
+
+    public LocalDateTime getVencimiento() {
+        return vencimiento;
+    }
+
+    public void setVencimiento(LocalDateTime vencimiento) {
+        this.vencimiento = vencimiento;
+    }
+}
