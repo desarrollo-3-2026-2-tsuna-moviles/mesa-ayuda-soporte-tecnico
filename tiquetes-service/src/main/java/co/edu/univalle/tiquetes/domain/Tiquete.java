@@ -43,6 +43,10 @@ public class Tiquete {
     /** Se llena cuando se calcule el plazo (RF-03). Puede quedar vacío. */
     private LocalDateTime vencimiento;
 
+    /** RQ-01: PENDIENTE si plazos-service no respondió al crear; CALCULADO cuando ya hay vencimiento. */
+    @Enumerated(EnumType.STRING)
+    private EstadoPlazo estadoPlazo;
+
     public Tiquete() {
     }
 
@@ -104,5 +108,13 @@ public class Tiquete {
 
     public void setVencimiento(LocalDateTime vencimiento) {
         this.vencimiento = vencimiento;
+    }
+
+    public EstadoPlazo getEstadoPlazo() {
+        return estadoPlazo;
+    }
+
+    public void setEstadoPlazo(EstadoPlazo estadoPlazo) {
+        this.estadoPlazo = estadoPlazo;
     }
 }
