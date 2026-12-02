@@ -3,6 +3,7 @@ package co.edu.univalle.tiquetes.service;
 import co.edu.univalle.tiquetes.client.CompromisoDto;
 import co.edu.univalle.tiquetes.client.PlazosClient;
 import co.edu.univalle.tiquetes.domain.CalculadoraVencimiento;
+import co.edu.univalle.tiquetes.domain.EstadoPlazo;
 import co.edu.univalle.tiquetes.domain.EstadoTiquete;
 import co.edu.univalle.tiquetes.domain.Tiquete;
 import co.edu.univalle.tiquetes.dto.CrearTiqueteRequest;
@@ -34,6 +35,7 @@ public class TiqueteService {
     /**
      * RF-01: el sistema asigna número (id), fecha de creación y estado inicial.
      * RF-03: pide a plazos-service las horas de respuesta y guarda el vencimiento.
+     * RQ-01: si plazos-service no responde, el reporte se guarda igual con plazo PENDIENTE.
      */
     public TiqueteResponse crear(CrearTiqueteRequest datos) {
         Tiquete tiquete = new Tiquete();
@@ -43,26 +45,50 @@ public class TiqueteService {
         tiquete.setPrioridad(datos.prioridad());
         tiquete.setEstado(EstadoTiquete.ABIERTO);
         tiquete.setFechaCreacion(LocalDateTime.now());
-        tiquete.setVencimiento(calcularVencimiento(tiquete));
+        tiquete.setEstadoPlazo(EstadoPlazo.PENDIENTE);
+
+        try {
+            completarPlazo(tiquete);
+        } catch (PlazosNoDisponibleException ex) {
+            log.warn("Reporte guardado con plazo pendiente: {}", ex.getMessage());
+        }
 
         Tiquete guardado = repositorio.save(tiquete);
         return TiqueteResponse.desde(guardado);
     }
 
     /**
-     * Si plazos-service no responde, el reporte se guarda igual sin vencimiento
-     * (RQ-01: registrar aunque plazos esté caído). La cola de reintento es SCRUM-25.
+     * RQ-01: recorre los reportes con plazo PENDIENTE y les calcula el vencimiento.
+     * Si plazos-service sigue caído se detiene en el primero (no tiene sentido
+     * esperar el timeout por cada reporte) y lo intenta en la siguiente vuelta.
+     *
+     * @return cuántos reportes quedaron con plazo CALCULADO en esta vuelta
      */
-    private LocalDateTime calcularVencimiento(Tiquete tiquete) {
-        try {
-            CompromisoDto compromiso = plazosClient.obtenerCompromiso(
-                    tiquete.getCategoria().name(),
-                    tiquete.getPrioridad().name());
-            return calculadora.calcularVencimiento(tiquete.getFechaCreacion(), compromiso.horasRespuesta());
-        } catch (PlazosNoDisponibleException ex) {
-            log.warn("Reporte sin plazo: {}", ex.getMessage());
-            return null;
+    public int reintentarPendientes() {
+        List<Tiquete> pendientes = repositorio.findByEstadoPlazoOrderByIdAsc(EstadoPlazo.PENDIENTE);
+        int completados = 0;
+        for (Tiquete tiquete : pendientes) {
+            try {
+                completarPlazo(tiquete);
+                repositorio.save(tiquete);
+                completados++;
+            } catch (PlazosNoDisponibleException ex) {
+                log.info("plazos-service sigue sin responder; quedan {} reportes pendientes",
+                        pendientes.size() - completados);
+                break;
+            }
         }
+        return completados;
+    }
+
+    /** Pide el compromiso a plazos-service y deja el plazo CALCULADO. */
+    private void completarPlazo(Tiquete tiquete) {
+        CompromisoDto compromiso = plazosClient.obtenerCompromiso(
+                tiquete.getCategoria().name(),
+                tiquete.getPrioridad().name());
+        tiquete.setVencimiento(
+                calculadora.calcularVencimiento(tiquete.getFechaCreacion(), compromiso.horasRespuesta()));
+        tiquete.setEstadoPlazo(EstadoPlazo.CALCULADO);
     }
 
     public TiqueteResponse buscarPorNumero(Long numero) {
