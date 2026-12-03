@@ -1,0 +1,33 @@
+<header class="encabezado">
+  <a routerLink="/" class="marca">Mesa de ayuda</a>
+
+  <nav class="menu">
+    @if (auth.tieneRol('solicitante')) {
+      <span class="grupo">Solicitante</span>
+      <a routerLink="/solicitante/mis-reportes" routerLinkActive="activo">Mis reportes</a>
+    }
+
+    @if (auth.tieneRol('agente')) {
+      <span class="grupo">Agente</span>
+      <a routerLink="/agente/bandeja" routerLinkActive="activo">Bandeja</a>
+      <a routerLink="/agente/tablero" routerLinkActive="activo">Tablero</a>
+    }
+  </nav>
+
+  <div class="sesion">
+    @if (auth.usuario(); as usuario) {
+      <span class="usuario">{{ usuario }} ({{ auth.roles().join(', ') }})</span>
+      <button type="button" (click)="cerrarSesion()">Cerrar sesión</button>
+    } @else {
+      <button type="button" (click)="iniciarSesion()">Iniciar sesión</button>
+    }
+  </div>
+</header>
+
+<main class="contenido">
+  <router-outlet />
+</main>
+
+<footer class="pie">
+  Error de Capa 8 · Desarrollo de Software III · Univalle {{ anio }}
+</footer>

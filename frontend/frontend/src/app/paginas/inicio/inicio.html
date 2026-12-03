@@ -1,0 +1,21 @@
+<h1>Mesa de ayuda de soporte técnico</h1>
+<p>Registra tus reportes de falla y sigue su estado hasta que se resuelvan.</p>
+
+@if (auth.usuario(); as usuario) {
+  <p>Hola, <strong>{{ usuario }}</strong>.</p>
+  <ul>
+    @if (auth.tieneRol('solicitante')) {
+      <li><a routerLink="/solicitante/mis-reportes">Ver mis reportes</a></li>
+    }
+    @if (auth.tieneRol('agente')) {
+      <li><a routerLink="/agente/bandeja">Abrir la bandeja</a></li>
+    }
+  </ul>
+
+  <button type="button" (click)="probarApi()">Probar conexión con la API</button>
+  @if (respuestaApi(); as respuesta) {
+    <p>{{ respuesta }}</p>
+  }
+} @else {
+  <p>Inicia sesión para ver tus opciones.</p>
+}
