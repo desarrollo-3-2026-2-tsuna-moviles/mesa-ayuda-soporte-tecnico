@@ -73,7 +73,7 @@ class TiqueteConsultaControllerTest {
 
         mockMvc.perform(get("/api/tiquetes"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.numero == " + numero + ")]").exists());
+                .andExpect(jsonPath("$.content[?(@.numero == " + numero + ")]").exists());
     }
 
     @Test
