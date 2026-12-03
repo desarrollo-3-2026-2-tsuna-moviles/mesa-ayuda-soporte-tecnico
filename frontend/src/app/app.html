@@ -1,0 +1,20 @@
+<header class="encabezado">
+  <a routerLink="/" class="marca">Mesa de ayuda</a>
+
+  <nav class="menu">
+    <span class="grupo">Solicitante</span>
+    <a routerLink="/solicitante/mis-reportes" routerLinkActive="activo">Mis reportes</a>
+
+    <span class="grupo">Agente</span>
+    <a routerLink="/agente/bandeja" routerLinkActive="activo">Bandeja</a>
+    <a routerLink="/agente/tablero" routerLinkActive="activo">Tablero</a>
+  </nav>
+</header>
+
+<main class="contenido">
+  <router-outlet />
+</main>
+
+<footer class="pie">
+  Error de Capa 8 · Desarrollo de Software III · Univalle {{ anio }}
+</footer>
