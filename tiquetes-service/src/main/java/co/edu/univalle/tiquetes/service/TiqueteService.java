@@ -3,19 +3,24 @@ package co.edu.univalle.tiquetes.service;
 import co.edu.univalle.tiquetes.client.CompromisoDto;
 import co.edu.univalle.tiquetes.client.PlazosClient;
 import co.edu.univalle.tiquetes.domain.CalculadoraVencimiento;
+import co.edu.univalle.tiquetes.domain.Categoria;
 import co.edu.univalle.tiquetes.domain.EstadoPlazo;
 import co.edu.univalle.tiquetes.domain.EstadoTiquete;
+import co.edu.univalle.tiquetes.domain.Prioridad;
 import co.edu.univalle.tiquetes.domain.Tiquete;
 import co.edu.univalle.tiquetes.dto.CrearTiqueteRequest;
 import co.edu.univalle.tiquetes.dto.TiqueteResponse;
 import co.edu.univalle.tiquetes.exception.PlazosNoDisponibleException;
 import co.edu.univalle.tiquetes.exception.RecursoNoEncontradoException;
 import co.edu.univalle.tiquetes.repository.TiqueteRepository;
+import co.edu.univalle.tiquetes.repository.TiqueteSpecifications;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -97,11 +102,14 @@ public class TiqueteService {
         return TiqueteResponse.desde(tiquete);
     }
 
-    public List<TiqueteResponse> listar() {
-        List<TiqueteResponse> respuesta = new ArrayList<>();
-        for (Tiquete t : repositorio.findAll()) {
-            respuesta.add(TiqueteResponse.desde(t));
-        }
-        return respuesta;
+    public Page<TiqueteResponse> listar(
+            EstadoTiquete estado,
+            Categoria categoria,
+            Prioridad prioridad,
+            String responsable,
+            Pageable pageable) {
+        Specification<Tiquete> filtro = TiqueteSpecifications.conFiltros(
+                estado, categoria, prioridad, responsable);
+        return repositorio.findAll(filtro, pageable).map(TiqueteResponse::desde);
     }
 }
