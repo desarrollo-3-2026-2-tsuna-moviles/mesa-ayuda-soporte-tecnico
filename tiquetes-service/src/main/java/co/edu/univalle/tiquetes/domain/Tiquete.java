@@ -47,6 +47,10 @@ public class Tiquete {
     @Enumerated(EnumType.STRING)
     private EstadoPlazo estadoPlazo;
 
+    /** RF-05: agente que tiene el reporte. Vacío mientras nadie lo toma. */
+    @Column(length = 120)
+    private String responsable;
+
     public Tiquete() {
     }
 
@@ -116,5 +120,13 @@ public class Tiquete {
 
     public void setEstadoPlazo(EstadoPlazo estadoPlazo) {
         this.estadoPlazo = estadoPlazo;
+    }
+
+    public String getResponsable() {
+        return responsable;
+    }
+
+    public void setResponsable(String responsable) {
+        this.responsable = responsable;
     }
 }
