@@ -7,3 +7,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+
+# Las pruebas de los controladores no envían token; la seguridad se prueba aparte (SeguridadTest)
+seguridad:
+  activa: false

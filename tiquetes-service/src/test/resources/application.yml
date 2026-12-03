@@ -13,3 +13,7 @@ plazos:
   url: http://localhost:1
   timeout-conexion: 1s
   timeout-lectura: 1s
+
+# Las pruebas de los controladores no envían token; la seguridad se prueba aparte (SeguridadTest)
+seguridad:
+  activa: false
