@@ -1,0 +1,89 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: #1f3a5f;
+  color: #ffffff;
+}
+
+.marca {
+  font-size: 1.25rem;
+  font-weight: bold;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.menu {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.grupo {
+  margin-left: 0.75rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.menu a {
+  padding: 0.35rem 0.6rem;
+  border-radius: 4px;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.menu a:hover,
+.menu a.activo {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.contenido {
+  flex: 1;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  box-sizing: border-box;
+}
+
+.pie {
+  padding: 0.75rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #555555;
+  background: #f1f3f5;
+}
+
+.sesion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.usuario {
+  font-size: 0.9rem;
+}
+
+.sesion button {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid #ffffff;
+  border-radius: 4px;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.sesion button:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
