@@ -23,7 +23,7 @@ mesa-ayuda/
 
 ## Requisitos
 
-Solo **Docker Desktop**. No hace falta tener Java ni Maven instalados: los servicios se compilan dentro de Docker.
+Solo **Docker Desktop** No hace falta tener Java ni Maven instalados: los servicios se compilan dentro de Docker.
 
 ## Levantar el sistema desde cero
 
