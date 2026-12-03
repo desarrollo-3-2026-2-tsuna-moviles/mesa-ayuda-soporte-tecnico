@@ -13,7 +13,8 @@ public record TiqueteResponse(
         String estado,
         LocalDateTime fechaCreacion,
         LocalDateTime vencimiento,
-        String estadoPlazo) {
+        String estadoPlazo,
+        String responsable) {
 
     public static TiqueteResponse desde(Tiquete t) {
         return new TiqueteResponse(
@@ -25,6 +26,7 @@ public record TiqueteResponse(
                 t.getEstado().name(),
                 t.getFechaCreacion(),
                 t.getVencimiento(),
-                t.getEstadoPlazo() == null ? null : t.getEstadoPlazo().name());
+                t.getEstadoPlazo() == null ? null : t.getEstadoPlazo().name(),
+                t.getResponsable());
     }
 }
