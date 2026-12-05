@@ -10,6 +10,7 @@ import co.edu.univalle.tiquetes.domain.Prioridad;
 import co.edu.univalle.tiquetes.domain.Tiquete;
 import co.edu.univalle.tiquetes.dto.CrearTiqueteRequest;
 import co.edu.univalle.tiquetes.dto.TiqueteResponse;
+import co.edu.univalle.tiquetes.exception.AccesoDenegadoException;
 import co.edu.univalle.tiquetes.exception.PlazosNoDisponibleException;
 import co.edu.univalle.tiquetes.exception.RecursoNoEncontradoException;
 import co.edu.univalle.tiquetes.repository.TiqueteRepository;
@@ -43,7 +44,13 @@ public class TiqueteService {
      * RQ-01: si plazos-service no responde, el reporte se guarda igual con plazo PENDIENTE.
      */
     public TiqueteResponse crear(CrearTiqueteRequest datos) {
+        return crear(datos, null);
+    }
+
+    /** SCRUM-34: igual que crear(datos), pero guarda quién registró el reporte. */
+    public TiqueteResponse crear(CrearTiqueteRequest datos, String solicitante) {
         Tiquete tiquete = new Tiquete();
+        tiquete.setSolicitante(solicitante);
         tiquete.setTitulo(datos.titulo().trim());
         tiquete.setDescripcion(datos.descripcion().trim());
         tiquete.setCategoria(datos.categoria());
@@ -97,8 +104,18 @@ public class TiqueteService {
     }
 
     public TiqueteResponse buscarPorNumero(Long numero) {
+        return buscarPorNumero(numero, null);
+    }
+
+    /**
+     * SCRUM-34: si soloDe no es null (solicitante), el reporte tiene que ser suyo.
+     */
+    public TiqueteResponse buscarPorNumero(Long numero, String soloDe) {
         Tiquete tiquete = repositorio.findById(numero)
                 .orElseThrow(() -> new RecursoNoEncontradoException("No existe el reporte " + numero));
+        if (soloDe != null && !soloDe.equals(tiquete.getSolicitante())) {
+            throw new AccesoDenegadoException("El reporte " + numero + " no es tuyo");
+        }
         return TiqueteResponse.desde(tiquete);
     }
 
@@ -108,8 +125,19 @@ public class TiqueteService {
             Prioridad prioridad,
             String responsable,
             Pageable pageable) {
+        return listar(estado, categoria, prioridad, responsable, null, pageable);
+    }
+
+    /** SCRUM-34: si soloDe no es null (solicitante), solo se listan sus reportes. */
+    public Page<TiqueteResponse> listar(
+            EstadoTiquete estado,
+            Categoria categoria,
+            Prioridad prioridad,
+            String responsable,
+            String soloDe,
+            Pageable pageable) {
         Specification<Tiquete> filtro = TiqueteSpecifications.conFiltros(
-                estado, categoria, prioridad, responsable);
+                estado, categoria, prioridad, responsable, soloDe);
         return repositorio.findAll(filtro, pageable).map(TiqueteResponse::desde);
     }
 }

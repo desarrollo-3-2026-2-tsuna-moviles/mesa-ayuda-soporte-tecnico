@@ -26,6 +26,16 @@ public class GlobalExceptionHandler {
         return construir(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
+    @ExceptionHandler(AccesoDenegadoException.class)
+    public ResponseEntity<ErrorResponse> accesoDenegado(AccesoDenegadoException ex) {
+        return construir(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
+    @ExceptionHandler(CambioDeEstadoInvalidoException.class)
+    public ResponseEntity<ErrorResponse> cambioDeEstadoInvalido(CambioDeEstadoInvalidoException ex) {
+        return construir(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
     @ExceptionHandler(AsignacionInvalidaException.class)
     public ResponseEntity<ErrorResponse> asignacionInvalida(AsignacionInvalidaException ex) {
         return construir(HttpStatus.CONFLICT, ex.getMessage());

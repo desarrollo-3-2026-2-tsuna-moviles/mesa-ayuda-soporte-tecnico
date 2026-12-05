@@ -51,4 +51,13 @@ class SeguridadTest {
                                 .jwt(token -> token.claim("realm_access", Map.of("roles", List.of("agente"))))))
                 .andExpect(status().isOk());
     }
+
+    // SCRUM-34: el solicitante no puede abrir el tablero
+    @Test
+    void tableroConTokenDeSolicitanteDevuelve403() throws Exception {
+        mockMvc.perform(get("/api/tablero")
+                        .with(jwt().authorities(new KeycloakRolesConverter())
+                                .jwt(token -> token.claim("realm_access", Map.of("roles", List.of("solicitante"))))))
+                .andExpect(status().isForbidden());
+    }
 }
