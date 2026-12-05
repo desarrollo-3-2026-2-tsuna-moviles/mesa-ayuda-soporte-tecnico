@@ -47,6 +47,10 @@ public class Tiquete {
     @Enumerated(EnumType.STRING)
     private EstadoPlazo estadoPlazo;
 
+    /** SCRUM-34: usuario de Keycloak que registró el reporte. */
+    @Column(length = 120)
+    private String solicitante;
+
     /** RF-05: agente que tiene el reporte. Vacío mientras nadie lo toma. */
     @Column(length = 120)
     private String responsable;
@@ -128,5 +132,13 @@ public class Tiquete {
 
     public void setResponsable(String responsable) {
         this.responsable = responsable;
+    }
+
+    public String getSolicitante() {
+        return solicitante;
+    }
+
+    public void setSolicitante(String solicitante) {
+        this.solicitante = solicitante;
     }
 }

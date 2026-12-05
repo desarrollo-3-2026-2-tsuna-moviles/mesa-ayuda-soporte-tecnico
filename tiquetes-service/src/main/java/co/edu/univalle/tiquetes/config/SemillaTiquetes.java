@@ -62,6 +62,8 @@ public class SemillaTiquetes implements CommandLineRunner {
             t.setCategoria(categoria);
             t.setPrioridad(prioridad);
             t.setEstado(estado);
+            // SCRUM-34: los reportes de la semilla quedan a nombre de los solicitantes de prueba
+            t.setSolicitante(i % 2 == 0 ? "solicitante1" : "solicitante2");
             // Fechas repartidas hacia atrás: unos vencidos, otros por vencer
             t.setFechaCreacion(ahora.minusHours(i));
             t.setVencimiento(t.getFechaCreacion().plusHours(horasPorPrioridad(prioridad)));

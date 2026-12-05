@@ -12,6 +12,7 @@ import org.springframework.data.jpa.domain.Specification;
 /**
  * RF-04 (SCRUM-26): especificaciones JPA para filtrar la bandeja de reportes
  * por estado, categoría, prioridad y responsable.
+ * SCRUM-34: también por solicitante, para que cada solicitante vea solo lo suyo.
  */
 public final class TiqueteSpecifications {
 
@@ -22,7 +23,8 @@ public final class TiqueteSpecifications {
             EstadoTiquete estado,
             Categoria categoria,
             Prioridad prioridad,
-            String responsable) {
+            String responsable,
+            String solicitante) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (estado != null) {
@@ -36,6 +38,10 @@ public final class TiqueteSpecifications {
             }
             if (responsable != null && !responsable.isBlank()) {
                 predicates.add(cb.equal(cb.lower(root.get("responsable")), responsable.trim().toLowerCase()));
+            }
+            // SCRUM-34: el solicitante solo ve sus propios reportes
+            if (solicitante != null) {
+                predicates.add(cb.equal(root.get("solicitante"), solicitante));
             }
             return cb.and(predicates.toArray(new Predicate[0]));
         };

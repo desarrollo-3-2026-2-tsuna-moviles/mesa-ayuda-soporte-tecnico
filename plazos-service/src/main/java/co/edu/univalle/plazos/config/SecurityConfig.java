@@ -19,7 +19,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * Toda petición a /api/** debe traer un token válido emitido por Keycloak
  * (Authorization: Bearer ...), menos GET /api/compromisos: esa la llama
  * tiquetes-service sin usuario (cola de reintento, RQ-01).
- * Los permisos por rol se aplican en SCRUM-34.
+ * SCRUM-34: tablero y edición de compromisos solo para el agente.
  */
 @Configuration
 @EnableWebSecurity
@@ -45,6 +45,9 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/compromisos").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                // SCRUM-34: solo el agente abre el tablero y edita compromisos
+                .requestMatchers("/api/tablero/**", "/api/tablero").hasRole("agente")
+                .requestMatchers("/api/compromisos/**", "/api/compromisos").hasRole("agente")
                 .anyRequest().authenticated());
 
         http.oauth2ResourceServer(servidor -> servidor

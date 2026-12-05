@@ -17,7 +17,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 /**
  * SCRUM-33: tiquetes-service como resource server.
  * Toda petición a /api/** debe traer un token válido emitido por Keycloak
- * (Authorization: Bearer ...). Los permisos por rol se aplican en SCRUM-34.
+ * (Authorization: Bearer ...). SCRUM-34: cada endpoint exige el rol que le corresponde.
  */
 @Configuration
 @EnableWebSecurity
@@ -39,9 +39,20 @@ public class SecurityConfig {
             return http.build();
         }
 
+        // SCRUM-34: matriz de autorización por rol
         http.authorizeHttpRequests(reglas -> reglas
                 .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                // Solicitante: registra reportes
+                .requestMatchers(HttpMethod.POST, "/api/tiquetes").hasRole("solicitante")
+                // Agente: asigna, ve el historial y usa el diagnóstico
+                .requestMatchers(HttpMethod.PUT, "/api/tiquetes/*/asignacion").hasRole("agente")
+                .requestMatchers(HttpMethod.GET, "/api/tiquetes/*/historial").hasRole("agente")
+                .requestMatchers("/api/diagnostico/**").hasRole("agente")
+                // Los dos: consultar reportes y cambiar estado
+                // (el servicio filtra: el solicitante solo ve y cierra lo suyo)
+                .requestMatchers(HttpMethod.GET, "/api/tiquetes", "/api/tiquetes/*").hasAnyRole("solicitante", "agente")
+                .requestMatchers(HttpMethod.PUT, "/api/tiquetes/*/estado").hasAnyRole("solicitante", "agente")
                 .anyRequest().authenticated());
 
         http.oauth2ResourceServer(servidor -> servidor
