@@ -13,6 +13,11 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+  # SCRUM-36: tamaño máximo de una captura
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   # SCRUM-33: llaves públicas de Keycloak para validar la firma del token
   security:
     oauth2:
@@ -25,6 +30,13 @@ plazos:
   url: ${PLAZOS_URL:http://localhost:8082}
   timeout-conexion: 1s
   timeout-lectura: 1s
+
+# SCRUM-36 (RF-02): almacenamiento S3 de las capturas (MinIO)
+minio:
+  url: ${MINIO_URL:http://localhost:9000}
+  usuario: ${MINIO_USUARIO:minio}
+  clave: ${MINIO_CLAVE:minio12345}
+  bucket: ${MINIO_BUCKET:capturas}
 
 management:
   endpoints:
