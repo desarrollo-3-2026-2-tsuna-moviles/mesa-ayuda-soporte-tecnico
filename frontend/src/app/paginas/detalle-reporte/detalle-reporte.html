@@ -1,0 +1,96 @@
+<a [routerLink]="volverA()" class="volver">← Volver</a>
+
+@if (error(); as mensaje) {
+  <p class="error">{{ mensaje }}</p>
+}
+
+@if (reporte(); as r) {
+  <h1>Reporte #{{ r.numero }}: {{ r.titulo }}</h1>
+
+  <section class="tarjeta">
+    <dl class="datos">
+      <dt>Estado</dt>
+      <dd><span class="etiqueta">{{ r.estado }}</span></dd>
+      <dt>Categoría</dt>
+      <dd>{{ r.categoria }}</dd>
+      <dt>Prioridad</dt>
+      <dd>{{ r.prioridad }}</dd>
+      <dt>Solicitante</dt>
+      <dd>{{ r.solicitante ?? '—' }}</dd>
+      <dt>Responsable</dt>
+      <dd>{{ r.responsable ?? 'Sin asignar' }}</dd>
+      <dt>Creado</dt>
+      <dd>{{ r.fechaCreacion | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      <dt>Vence</dt>
+      <dd>
+        @if (r.vencimiento) {
+          {{ r.vencimiento | date: 'dd/MM/yyyy HH:mm' }}
+        } @else {
+          Plazo pendiente de calcular
+        }
+      </dd>
+    </dl>
+    <p class="descripcion">{{ r.descripcion }}</p>
+  </section>
+
+  @if (auth.tieneRol('agente')) {
+    <section class="tarjeta">
+      <h2>Historial de movimientos</h2>
+      @if (historial().length === 0) {
+        <p class="vacio">Todavía no hay movimientos.</p>
+      } @else {
+        <ol class="historial">
+          @for (m of historial(); track $index) {
+            <li>
+              <strong>{{ m.fecha | date: 'dd/MM/yyyy HH:mm' }}</strong> ·
+              {{ m.realizadoPor }} asignó a <strong>{{ m.responsableNuevo }}</strong>
+              @if (m.responsableAnterior) {
+                (antes: {{ m.responsableAnterior }})
+              }
+              · estaba {{ m.estadoAnterior }}
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  }
+
+  <section class="tarjeta">
+    <h2>Capturas</h2>
+    @if (capturas().length === 0) {
+      <p class="vacio">Este reporte no tiene capturas.</p>
+    } @else {
+      <ul class="capturas">
+        @for (c of capturas(); track c.id) {
+          <li>
+            {{ c.nombreArchivo }} <span class="vacio">({{ tamanoLegible(c.tamano) }})</span>
+            <button type="button" (click)="descargar(c)">Descargar</button>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section class="tarjeta">
+    <h2>Comentarios</h2>
+    @if (!comentariosDisponibles()) {
+      <p class="vacio">Los comentarios no están disponibles en este momento.</p>
+    } @else {
+      @if (comentarios().length === 0) {
+        <p class="vacio">Todavía no hay comentarios.</p>
+      }
+      @for (c of comentarios(); track c.id) {
+        <div class="comentario">
+          <strong>{{ c.autor }}</strong>
+          <span class="vacio">{{ c.fechaCreacion | date: 'dd/MM/yyyy HH:mm' }}</span>
+          <p>{{ c.contenido }}</p>
+        </div>
+      }
+      <form (ngSubmit)="comentar()" class="nuevo-comentario">
+        <textarea name="comentario" [(ngModel)]="nuevoComentario" rows="3"
+                  placeholder="Escribe un comentario"></textarea>
+        <button type="submit" [disabled]="!nuevoComentario.trim()">Comentar</button>
+      </form>
+    }
+  </section>
+}

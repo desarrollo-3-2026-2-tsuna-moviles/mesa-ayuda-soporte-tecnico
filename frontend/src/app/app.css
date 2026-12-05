@@ -64,3 +64,26 @@
   color: #555555;
   background: #f1f3f5;
 }
+
+.sesion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.usuario {
+  font-size: 0.9rem;
+}
+
+.sesion button {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid #ffffff;
+  border-radius: 4px;
+  background: transparent;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.sesion button:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
