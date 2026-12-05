@@ -1,0 +1,98 @@
+.volver {
+  display: inline-block;
+  margin-bottom: 1rem;
+  color: #1f3a5f;
+}
+
+.error {
+  padding: 0.75rem;
+  border-radius: 4px;
+  background: #fdecea;
+  color: #b3261e;
+}
+
+.tarjeta {
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid #dde2e8;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.tarjeta h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+  color: #1f3a5f;
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0;
+}
+
+.datos dt {
+  font-weight: bold;
+}
+
+.datos dd {
+  margin: 0;
+}
+
+.etiqueta {
+  padding: 0.1rem 0.5rem;
+  border-radius: 10px;
+  background: #e3ecf7;
+  font-size: 0.85rem;
+}
+
+.descripcion {
+  white-space: pre-line;
+}
+
+.vacio {
+  color: #666666;
+}
+
+.historial li,
+.capturas li {
+  margin-bottom: 0.4rem;
+}
+
+.capturas button,
+.nuevo-comentario button {
+  margin-left: 0.5rem;
+  padding: 0.3rem 0.8rem;
+  border: none;
+  border-radius: 4px;
+  background: #1f3a5f;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.nuevo-comentario button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.comentario {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #eef0f3;
+}
+
+.comentario p {
+  margin: 0.25rem 0 0;
+}
+
+.nuevo-comentario {
+  display: flex;
+  align-items: flex-end;
+  margin-top: 0.75rem;
+}
+
+.nuevo-comentario textarea {
+  flex: 1;
+  padding: 0.5rem;
+  font-family: inherit;
+}
