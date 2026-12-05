@@ -53,6 +53,8 @@ public class SecurityConfig {
                 // (el servicio filtra: el solicitante solo ve y cierra lo suyo)
                 .requestMatchers(HttpMethod.GET, "/api/tiquetes", "/api/tiquetes/*").hasAnyRole("solicitante", "agente")
                 .requestMatchers(HttpMethod.PUT, "/api/tiquetes/*/estado").hasAnyRole("solicitante", "agente")
+                // SCRUM-36: capturas (el servicio revisa que el solicitante sea el dueño)
+                .requestMatchers("/api/tiquetes/*/capturas", "/api/tiquetes/*/capturas/*").hasAnyRole("solicitante", "agente")
                 .anyRequest().authenticated());
 
         http.oauth2ResourceServer(servidor -> servidor

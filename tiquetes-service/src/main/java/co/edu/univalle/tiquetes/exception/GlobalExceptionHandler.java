@@ -1,5 +1,8 @@
 package co.edu.univalle.tiquetes.exception;
 
+import co.edu.univalle.tiquetes.almacen.AlmacenNoDisponibleException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.data.mapping.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +27,31 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RecursoNoEncontradoException.class)
     public ResponseEntity<ErrorResponse> recursoNoEncontrado(RecursoNoEncontradoException ex) {
         return construir(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(CapturaInvalidaException.class)
+    public ResponseEntity<ErrorResponse> capturaInvalida(CapturaInvalidaException ex) {
+        return construir(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(LimiteDeCapturasException.class)
+    public ResponseEntity<ErrorResponse> limiteDeCapturas(LimiteDeCapturasException ex) {
+        return construir(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(AlmacenNoDisponibleException.class)
+    public ResponseEntity<ErrorResponse> almacenNoDisponible(AlmacenNoDisponibleException ex) {
+        return construir(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> archivoMuyGrande(MaxUploadSizeExceededException ex) {
+        return construir(HttpStatus.PAYLOAD_TOO_LARGE, "La captura no puede pasar de 5 MB");
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ErrorResponse> faltaArchivo(MissingServletRequestPartException ex) {
+        return construir(HttpStatus.BAD_REQUEST, "Debe enviar el archivo en el campo 'archivo'");
     }
 
     @ExceptionHandler(AccesoDenegadoException.class)
