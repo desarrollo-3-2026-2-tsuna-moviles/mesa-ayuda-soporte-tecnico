@@ -24,6 +24,16 @@ spring:
       resourceserver:
         jwt:
           jwk-set-uri: ${KEYCLOAK_JWK_URI:http://localhost:8080/realms/mesa-ayuda/protocol/openid-connect/certs}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+# Evento asíncrono de cambio de estado (RF-06 / SCRUM-37)
+eventos:
+  exchange: tiquetes.eventos
+  routing-key-cambio-estado: tiquete.cambio-estado
 
 # Llamada síncrona a plazos-service (RQ-01: el timeout debe estar declarado)
 plazos:

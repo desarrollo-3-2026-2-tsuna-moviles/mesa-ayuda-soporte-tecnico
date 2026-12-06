@@ -7,6 +7,14 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+  rabbitmq:
+    host: localhost
+    port: 1
+
+management:
+  health:
+    rabbit:
+      enabled: false
 
 # Apunta a un puerto donde no hay nada: simula plazos-service caído
 plazos:

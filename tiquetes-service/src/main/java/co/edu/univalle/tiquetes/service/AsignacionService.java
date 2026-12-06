@@ -6,6 +6,7 @@ import co.edu.univalle.tiquetes.domain.Tiquete;
 import co.edu.univalle.tiquetes.dto.AsignarTiqueteRequest;
 import co.edu.univalle.tiquetes.dto.HistorialAsignacionResponse;
 import co.edu.univalle.tiquetes.dto.TiqueteResponse;
+import co.edu.univalle.tiquetes.evento.PublicadorEventos;
 import co.edu.univalle.tiquetes.exception.AsignacionInvalidaException;
 import co.edu.univalle.tiquetes.exception.RecursoNoEncontradoException;
 import co.edu.univalle.tiquetes.repository.HistorialAsignacionRepository;
@@ -22,11 +23,14 @@ public class AsignacionService {
 
     private final TiqueteRepository tiqueteRepository;
     private final HistorialAsignacionRepository historialRepository;
+    private final PublicadorEventos publicadorEventos;
 
     public AsignacionService(TiqueteRepository tiqueteRepository,
-            HistorialAsignacionRepository historialRepository) {
+            HistorialAsignacionRepository historialRepository,
+            PublicadorEventos publicadorEventos) {
         this.tiqueteRepository = tiqueteRepository;
         this.historialRepository = historialRepository;
+        this.publicadorEventos = publicadorEventos;
     }
 
     /**
@@ -56,11 +60,15 @@ public class AsignacionService {
                 LocalDateTime.now());
         historialRepository.save(entrada);
 
+        EstadoTiquete estadoAnterior = tiquete.getEstado();
         tiquete.setResponsable(agente);
         if (tiquete.getEstado() == EstadoTiquete.ABIERTO) {
             tiquete.setEstado(EstadoTiquete.ASIGNADO);
         }
         Tiquete guardado = tiqueteRepository.save(tiquete);
+        if (estadoAnterior != guardado.getEstado()) {
+            publicadorEventos.publicarCambioDeEstado(guardado, estadoAnterior);
+        }
         return TiqueteResponse.desde(guardado);
     }
 
