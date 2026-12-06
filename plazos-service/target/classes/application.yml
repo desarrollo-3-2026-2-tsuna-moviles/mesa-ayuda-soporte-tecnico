@@ -13,9 +13,19 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+  # SCRUM-33: llaves públicas de Keycloak para validar la firma del token
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWK_URI:http://localhost:8080/realms/mesa-ayuda/protocol/openid-connect/certs}
 
 management:
   endpoints:
     web:
       exposure:
         include: health
+
+# SCRUM-33: con false todos los endpoints quedan abiertos (solo para pruebas)
+seguridad:
+  activa: ${SEGURIDAD_ACTIVA:true}

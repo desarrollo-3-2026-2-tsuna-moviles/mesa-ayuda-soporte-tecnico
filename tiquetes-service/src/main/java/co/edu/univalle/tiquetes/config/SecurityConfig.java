@@ -1,5 +1,7 @@
 package co.edu.univalle.tiquetes.config;
 
+import co.edu.univalle.tiquetes.auditoria.RechazoNoAutenticado;
+import co.edu.univalle.tiquetes.auditoria.RechazoSinPermiso;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -26,6 +28,15 @@ public class SecurityConfig {
     /** En las pruebas de controladores vale false (ver test/resources/application.yml). */
     @Value("${seguridad.activa:true}")
     private boolean seguridadActiva;
+
+    // SCRUM-35: registran cada petición rechazada (401 y 403)
+    private final RechazoNoAutenticado rechazoNoAutenticado;
+    private final RechazoSinPermiso rechazoSinPermiso;
+
+    public SecurityConfig(RechazoNoAutenticado rechazoNoAutenticado, RechazoSinPermiso rechazoSinPermiso) {
+        this.rechazoNoAutenticado = rechazoNoAutenticado;
+        this.rechazoSinPermiso = rechazoSinPermiso;
+    }
 
     @Bean
     public SecurityFilterChain filtros(HttpSecurity http) throws Exception {
@@ -55,10 +66,19 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/tiquetes/*/estado").hasAnyRole("solicitante", "agente")
                 // SCRUM-36: capturas (el servicio revisa que el solicitante sea el dueño)
                 .requestMatchers("/api/tiquetes/*/capturas", "/api/tiquetes/*/capturas/*").hasAnyRole("solicitante", "agente")
+                // SCRUM-35: solo el agente consulta los intentos rechazados
+                .requestMatchers("/api/auditoria/**").hasRole("agente")
                 .anyRequest().authenticated());
 
+        // SCRUM-35: cada 401 y 403 queda registrado (hora, usuario y endpoint)
+        http.exceptionHandling(errores -> errores
+                .authenticationEntryPoint(rechazoNoAutenticado)
+                .accessDeniedHandler(rechazoSinPermiso));
+
         http.oauth2ResourceServer(servidor -> servidor
-                .jwt(jwt -> jwt.jwtAuthenticationConverter(convertidorDeToken())));
+                .jwt(jwt -> jwt.jwtAuthenticationConverter(convertidorDeToken()))
+                .authenticationEntryPoint(rechazoNoAutenticado)
+                .accessDeniedHandler(rechazoSinPermiso));
 
         return http.build();
     }
