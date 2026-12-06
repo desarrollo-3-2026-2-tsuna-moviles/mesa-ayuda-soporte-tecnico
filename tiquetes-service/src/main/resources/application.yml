@@ -40,6 +40,8 @@ plazos:
   url: ${PLAZOS_URL:http://localhost:8082}
   timeout-conexion: 1s
   timeout-lectura: 1s
+  # SCRUM-46: límite de toda la llamada, incluida la búsqueda del nombre (DNS)
+  timeout-total: 1500ms
 
 # SCRUM-36 (RF-02): almacenamiento S3 de las capturas (MinIO)
 minio:
