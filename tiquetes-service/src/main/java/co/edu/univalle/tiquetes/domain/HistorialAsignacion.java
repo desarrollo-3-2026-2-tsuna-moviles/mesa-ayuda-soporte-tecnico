@@ -50,6 +50,10 @@ public class HistorialAsignacion {
     @Column(nullable = false, updatable = false)
     private LocalDateTime fecha;
 
+    /** SCRUM-50: motivo cuando el movimiento es una reapertura; vacío en las asignaciones. */
+    @Column(updatable = false, length = 500)
+    private String motivo;
+
     protected HistorialAsignacion() {
     }
 
@@ -61,6 +65,13 @@ public class HistorialAsignacion {
         this.responsableNuevo = responsableNuevo;
         this.estadoAnterior = estadoAnterior;
         this.fecha = fecha;
+    }
+
+    /** SCRUM-50: movimiento con motivo (reapertura de un reporte cerrado). */
+    public HistorialAsignacion(Tiquete tiquete, String realizadoPor, String responsableAnterior,
+            String responsableNuevo, EstadoTiquete estadoAnterior, LocalDateTime fecha, String motivo) {
+        this(tiquete, realizadoPor, responsableAnterior, responsableNuevo, estadoAnterior, fecha);
+        this.motivo = motivo;
     }
 
     public Long getId() {
@@ -89,5 +100,9 @@ public class HistorialAsignacion {
 
     public LocalDateTime getFecha() {
         return fecha;
+    }
+
+    public String getMotivo() {
+        return motivo;
     }
 }

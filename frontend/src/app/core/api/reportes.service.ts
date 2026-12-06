@@ -25,6 +25,8 @@ export interface MovimientoHistorial {
   responsableNuevo: string;
   estadoAnterior: string;
   fecha: string;
+  /** SCRUM-50: solo viene en las reaperturas. */
+  motivo: string | null;
 }
 
 /** RF-02: una captura adjunta. */

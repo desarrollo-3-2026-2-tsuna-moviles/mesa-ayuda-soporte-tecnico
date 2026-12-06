@@ -55,6 +55,9 @@ public class Tiquete {
     @Column(length = 120)
     private String responsable;
 
+    /** SCRUM-50: cuándo se cerró; sirve para el plazo de 3 días para reabrir. */
+    private LocalDateTime fechaCierre;
+
     public Tiquete() {
     }
 
@@ -140,5 +143,13 @@ public class Tiquete {
 
     public void setSolicitante(String solicitante) {
         this.solicitante = solicitante;
+    }
+
+    public LocalDateTime getFechaCierre() {
+        return fechaCierre;
+    }
+
+    public void setFechaCierre(LocalDateTime fechaCierre) {
+        this.fechaCierre = fechaCierre;
     }
 }
