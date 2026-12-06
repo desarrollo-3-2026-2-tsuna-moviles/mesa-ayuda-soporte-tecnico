@@ -1,5 +1,8 @@
 package co.edu.univalle.tiquetes.exception;
 
+import co.edu.univalle.tiquetes.auditoria.RegistroRechazos;
+import jakarta.servlet.http.HttpServletRequest;
+import java.security.Principal;
 import co.edu.univalle.tiquetes.almacen.AlmacenNoDisponibleException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
@@ -18,6 +21,12 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private final RegistroRechazos registroRechazos;
+
+    public GlobalExceptionHandler(RegistroRechazos registroRechazos) {
+        this.registroRechazos = registroRechazos;
+    }
 
     @ExceptionHandler(PlazosNoDisponibleException.class)
     public ResponseEntity<ErrorResponse> plazosNoDisponible(PlazosNoDisponibleException ex) {
@@ -54,9 +63,15 @@ public class GlobalExceptionHandler {
         return construir(HttpStatus.BAD_REQUEST, "Debe enviar el archivo en el campo 'archivo'");
     }
 
+    /**
+     * SCRUM-35 (RQ-03): el rechazo queda registrado y la respuesta usa un mensaje
+     * general, sin ningún dato del reporte que se intentó ver.
+     */
     @ExceptionHandler(AccesoDenegadoException.class)
-    public ResponseEntity<ErrorResponse> accesoDenegado(AccesoDenegadoException ex) {
-        return construir(HttpStatus.FORBIDDEN, ex.getMessage());
+    public ResponseEntity<ErrorResponse> accesoDenegado(AccesoDenegadoException ex,
+            HttpServletRequest peticion, Principal usuario) {
+        registroRechazos.registrar(peticion, usuario == null ? null : usuario.getName(), 403);
+        return construir(HttpStatus.FORBIDDEN, "No tienes permiso para acceder a este recurso");
     }
 
     @ExceptionHandler(CambioDeEstadoInvalidoException.class)
