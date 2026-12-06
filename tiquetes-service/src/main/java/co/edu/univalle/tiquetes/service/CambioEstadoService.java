@@ -3,10 +3,12 @@ package co.edu.univalle.tiquetes.service;
 import co.edu.univalle.tiquetes.domain.EstadoTiquete;
 import co.edu.univalle.tiquetes.domain.Tiquete;
 import co.edu.univalle.tiquetes.dto.TiqueteResponse;
+import co.edu.univalle.tiquetes.evento.PublicadorEventos;
 import co.edu.univalle.tiquetes.exception.AccesoDenegadoException;
 import co.edu.univalle.tiquetes.exception.CambioDeEstadoInvalidoException;
 import co.edu.univalle.tiquetes.exception.RecursoNoEncontradoException;
 import co.edu.univalle.tiquetes.repository.TiqueteRepository;
+import java.time.LocalDateTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,9 +27,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class CambioEstadoService {
 
     private final TiqueteRepository repositorio;
+    private final PublicadorEventos publicadorEventos;
 
-    public CambioEstadoService(TiqueteRepository repositorio) {
+    public CambioEstadoService(TiqueteRepository repositorio, PublicadorEventos publicadorEventos) {
         this.repositorio = repositorio;
+        this.publicadorEventos = publicadorEventos;
     }
 
     /**
@@ -48,7 +52,14 @@ public class CambioEstadoService {
         }
 
         tiquete.setEstado(nuevo);
-        return TiqueteResponse.desde(repositorio.save(tiquete));
+        // SCRUM-50: se guarda cuándo se cerró para el plazo de 3 días de la reapertura
+        if (nuevo == EstadoTiquete.CERRADO) {
+            tiquete.setFechaCierre(LocalDateTime.now());
+        }
+        Tiquete guardado = repositorio.save(tiquete);
+        // RF-06: todo cambio de estado se publica como evento
+        publicadorEventos.publicarCambioDeEstado(guardado, actual);
+        return TiqueteResponse.desde(guardado);
     }
 
     private void validarCambioDelSolicitante(Tiquete tiquete, EstadoTiquete nuevo, String solicitante) {

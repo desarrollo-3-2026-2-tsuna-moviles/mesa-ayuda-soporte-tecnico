@@ -55,7 +55,8 @@ describe('DetalleReporte', () => {
 
     servidor.expectOne(API).flush(REPORTE);
     servidor.expectOne(API + '/historial').flush([
-      { realizadoPor: 'agente1', responsableAnterior: null, responsableNuevo: 'agente1', estadoAnterior: 'ABIERTO', fecha: '2026-12-05T10:05:00' },
+      { realizadoPor: 'agente1', responsableAnterior: null, responsableNuevo: 'agente1', estadoAnterior: 'ABIERTO', fecha: '2026-12-05T10:05:00', motivo: null },
+      { realizadoPor: 'solicitante1', responsableAnterior: 'agente1', responsableNuevo: 'agente1', estadoAnterior: 'CERRADO', fecha: '2026-12-06T09:00:00', motivo: 'Volvió a fallar' },
     ]);
     servidor.expectOne(API + '/capturas').flush([
       { id: 1, nombreArchivo: 'error.png', tipoContenido: 'image/png', tamano: 2048, fecha: '2026-12-05T10:01:00', urlDescarga: '/api/tiquetes/7/capturas/1' },
@@ -68,6 +69,9 @@ describe('DetalleReporte', () => {
     const pagina = fixture.nativeElement as HTMLElement;
     expect(pagina.querySelector('h1')?.textContent).toContain('Impresora atascada');
     expect(pagina.querySelector('.historial')?.textContent).toContain('agente1');
+    // SCRUM-50: la reapertura se muestra con su motivo
+    expect(pagina.querySelector('.historial')?.textContent).toContain('reabrió');
+    expect(pagina.querySelector('.historial')?.textContent).toContain('Volvió a fallar');
     expect(pagina.querySelector('.capturas')?.textContent).toContain('error.png');
     expect(pagina.querySelector('.capturas')?.textContent).toContain('2 KB');
     expect(pagina.querySelector('.comentario')?.textContent).toContain('Ya voy en camino');

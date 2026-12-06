@@ -74,6 +74,11 @@ public class GlobalExceptionHandler {
         return construir(HttpStatus.FORBIDDEN, "No tienes permiso para acceder a este recurso");
     }
 
+    @ExceptionHandler(ReaperturaInvalidaException.class)
+    public ResponseEntity<ErrorResponse> reaperturaInvalida(ReaperturaInvalidaException ex) {
+        return construir(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
     @ExceptionHandler(CambioDeEstadoInvalidoException.class)
     public ResponseEntity<ErrorResponse> cambioDeEstadoInvalido(CambioDeEstadoInvalidoException ex) {
         return construir(HttpStatus.CONFLICT, ex.getMessage());

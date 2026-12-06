@@ -9,7 +9,8 @@ public record HistorialAsignacionResponse(
         String responsableAnterior,
         String responsableNuevo,
         String estadoAnterior,
-        LocalDateTime fecha) {
+        LocalDateTime fecha,
+        String motivo) {
 
     public static HistorialAsignacionResponse desde(HistorialAsignacion h) {
         return new HistorialAsignacionResponse(
@@ -17,6 +18,7 @@ public record HistorialAsignacionResponse(
                 h.getResponsableAnterior(),
                 h.getResponsableNuevo(),
                 h.getEstadoAnterior().name(),
-                h.getFecha());
+                h.getFecha(),
+                h.getMotivo());
     }
 }

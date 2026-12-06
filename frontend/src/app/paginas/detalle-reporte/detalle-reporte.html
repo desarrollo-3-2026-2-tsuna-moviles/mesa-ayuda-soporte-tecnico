@@ -43,11 +43,15 @@
           @for (m of historial(); track $index) {
             <li>
               <strong>{{ m.fecha | date: 'dd/MM/yyyy HH:mm' }}</strong> ·
-              {{ m.realizadoPor }} asignó a <strong>{{ m.responsableNuevo }}</strong>
-              @if (m.responsableAnterior) {
-                (antes: {{ m.responsableAnterior }})
+              @if (m.motivo) {
+                {{ m.realizadoPor }} <strong>reabrió</strong> el reporte: "{{ m.motivo }}"
+              } @else {
+                {{ m.realizadoPor }} asignó a <strong>{{ m.responsableNuevo }}</strong>
+                @if (m.responsableAnterior) {
+                  (antes: {{ m.responsableAnterior }})
+                }
+                · estaba {{ m.estadoAnterior }}
               }
-              · estaba {{ m.estadoAnterior }}
             </li>
           }
         </ol>
