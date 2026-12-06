@@ -1,7 +1,9 @@
 package co.edu.univalle.tiquetes.almacen;
 
+import io.minio.BucketExistsArgs;
 import io.minio.GetObjectArgs;
 import io.minio.GetObjectResponse;
+import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.PutObjectArgs;
 import java.io.ByteArrayInputStream;
@@ -14,6 +16,9 @@ public class MinioAlmacenCapturas implements AlmacenCapturas {
 
     private final MinioClient cliente;
     private final String bucket;
+
+    /** Se vuelve true cuando ya se comprobó (o creó) el bucket. */
+    private boolean bucketListo = false;
 
     public MinioAlmacenCapturas(
             @Value("${minio.url:http://localhost:9000}") String url,
@@ -31,6 +36,7 @@ public class MinioAlmacenCapturas implements AlmacenCapturas {
     @Override
     public void guardar(String clave, byte[] contenido, String tipoContenido) {
         try {
+            crearBucketSiNoExiste();
             cliente.putObject(PutObjectArgs.builder()
                     .bucket(bucket)
                     .object(clave)
@@ -52,5 +58,20 @@ public class MinioAlmacenCapturas implements AlmacenCapturas {
         } catch (Exception ex) {
             throw new AlmacenNoDisponibleException("No se pudo leer la captura de MinIO", ex);
         }
+    }
+
+    /**
+     * Crea el bucket la primera vez. Antes lo hacía el contenedor minio-init con
+     * la imagen minio/mc, que MinIO retiró de Docker Hub.
+     */
+    private void crearBucketSiNoExiste() throws Exception {
+        if (bucketListo) {
+            return;
+        }
+        boolean existe = cliente.bucketExists(BucketExistsArgs.builder().bucket(bucket).build());
+        if (!existe) {
+            cliente.makeBucket(MakeBucketArgs.builder().bucket(bucket).build());
+        }
+        bucketListo = true;
     }
 }
