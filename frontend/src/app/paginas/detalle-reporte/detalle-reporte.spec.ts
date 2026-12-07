@@ -137,4 +137,39 @@ describe('DetalleReporte', () => {
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Revisado');
   });
+
+  it('el solicitante puede cerrar un reporte resuelto y reabrir uno cerrado con motivo', () => {
+    auth.conSesion('solicitante1', ['solicitante']);
+    const fixture = crear();
+    servidor.expectOne(API).flush({ ...REPORTE, estado: 'RESUELTO' });
+    servidor.expectOne(API + '/capturas').flush([]);
+    servidor.expectOne(API + '/comentarios').flush([]);
+    fixture.detectChanges();
+
+    const comp = fixture.componentInstance as unknown as {
+      cerrarReporte(): void;
+      motivoReapertura: string;
+      reabrirReporte(): void;
+    };
+    comp.cerrarReporte();
+
+    const putEstado = servidor.expectOne(API + '/estado');
+    expect(putEstado.request.method).toBe('PUT');
+    expect(putEstado.request.body).toEqual({ estado: 'CERRADO' });
+    putEstado.flush({ ...REPORTE, estado: 'CERRADO' });
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Reabrir reporte');
+
+    comp.motivoReapertura = 'Volvió a fallar hoy';
+    comp.reabrirReporte();
+
+    const putReabrir = servidor.expectOne(API + '/reapertura');
+    expect(putReabrir.request.method).toBe('PUT');
+    expect(putReabrir.request.body).toEqual({ motivo: 'Volvió a fallar hoy' });
+    putReabrir.flush({ ...REPORTE, estado: 'ASIGNADO' });
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('reabierto');
+  });
 });
