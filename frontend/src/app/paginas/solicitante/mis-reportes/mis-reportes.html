@@ -1,2 +1,171 @@
 <h1>Mis reportes</h1>
-<p>Aquí el solicitante verá los reportes que ha registrado y su estado.</p>
+
+<section class="tarjeta formulario">
+  <h2>Registrar nuevo reporte</h2>
+
+  <form (ngSubmit)="registrar()">
+    <div class="fila">
+      <label for="titulo">Título</label>
+      <input
+        id="titulo"
+        name="titulo"
+        type="text"
+        [(ngModel)]="titulo"
+        placeholder="Ej. Impresora del piso 2 sin conexión"
+        required
+      />
+    </div>
+
+    <div class="fila">
+      <label for="descripcion">Descripción</label>
+      <textarea
+        id="descripcion"
+        name="descripcion"
+        rows="3"
+        [(ngModel)]="descripcion"
+        placeholder="Describe el problema y dónde ocurre"
+        required
+      ></textarea>
+    </div>
+
+    <div class="doble">
+      <div class="fila">
+        <label for="categoria">Categoría</label>
+        <select id="categoria" name="categoria" [(ngModel)]="categoria">
+          @for (c of categorias; track c) {
+            <option [value]="c">{{ c }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="fila">
+        <label for="prioridad">Prioridad</label>
+        <select id="prioridad" name="prioridad" [(ngModel)]="prioridad">
+          @for (p of prioridades; track p) {
+            <option [value]="p">{{ p }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="fila">
+      <label for="capturas">Capturas de pantalla (opcional, máx. 3 imágenes de 5 MB)</label>
+      <input
+        id="capturas"
+        type="file"
+        multiple
+        accept="image/png,image/jpeg,image/webp"
+        (change)="seleccionarArchivos($event)"
+      />
+      @if (archivosSeleccionados.length > 0) {
+        <small class="ayuda">{{ archivosSeleccionados.length }} archivo(s) seleccionado(s)</small>
+      }
+    </div>
+
+    @if (errorFormulario(); as err) {
+      <p class="alerta error">{{ err }}</p>
+    }
+
+    <button type="submit" class="btn-primario" [disabled]="enviando()">
+      {{ enviando() ? 'Registrando...' : 'Registrar reporte' }}
+    </button>
+  </form>
+
+  @if (ultimoCreado(); as creado) {
+    <div class="alerta exito" [class.pendiente]="creado.estadoPlazo === 'PENDIENTE'">
+      <strong>Reporte #{{ creado.numero }} registrado.</strong>
+      @if (creado.estadoPlazo === 'PENDIENTE') {
+        <span>
+          Plazo pendiente de calcular (el servicio de plazos no respondió; se completará automáticamente).
+        </span>
+      } @else if (creado.vencimiento) {
+        <span>Plazo límite: {{ creado.vencimiento | date: 'short' }}.</span>
+      }
+    </div>
+  }
+
+  @if (avisoCapturas(); as aviso) {
+    <p class="alerta aviso">{{ aviso }}</p>
+  }
+</section>
+
+<section class="tarjeta">
+  <div class="encabezado-lista">
+    <h2>Mis reportes ({{ store.totalElementos() }})</h2>
+    <button type="button" class="btn-secundario" (click)="store.cargarReportes()">Actualizar</button>
+  </div>
+
+  @if (store.error(); as errLista) {
+    <p class="alerta error">{{ errLista }}</p>
+  }
+
+  @if (store.cargando()) {
+    <p class="vacio">Cargando reportes...</p>
+  } @else if (!store.tieneReportes()) {
+    <p class="vacio">Aún no has registrado reportes.</p>
+  } @else {
+    <table class="tabla">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Título</th>
+          <th>Categoría</th>
+          <th>Prioridad</th>
+          <th>Estado</th>
+          <th>Vencimiento</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of store.reportes(); track r.numero) {
+          <tr>
+            <td>#{{ r.numero }}</td>
+            <td>
+              <a [routerLink]="['/solicitante/reportes', r.numero]">{{ r.titulo }}</a>
+            </td>
+            <td>{{ r.categoria }}</td>
+            <td>{{ r.prioridad }}</td>
+            <td><span class="badge">{{ r.estado }}</span></td>
+            <td>
+              @if (r.estadoPlazo === 'PENDIENTE' || !r.vencimiento) {
+                <span class="plazo-pendiente">Pendiente de calcular</span>
+              } @else {
+                {{ r.vencimiento | date: 'short' }}
+              }
+            </td>
+            <td>
+              <a [routerLink]="['/solicitante/reportes', r.numero]" class="enlace">Ver</a>
+              @if (r.estado === 'RESUELTO') {
+                <button type="button" class="btn-cerrar" (click)="cerrarReporte(r)">
+                  Cerrar reporte
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    @if (store.totalPaginas() > 1) {
+      <div class="paginacion">
+        <button
+          type="button"
+          class="btn-secundario"
+          [disabled]="store.paginaActual() === 0"
+          (click)="store.cambiarPagina(store.paginaActual() - 1)"
+        >
+          Anterior
+        </button>
+        <span>Página {{ store.paginaActual() + 1 }} de {{ store.totalPaginas() }}</span>
+        <button
+          type="button"
+          class="btn-secundario"
+          [disabled]="store.paginaActual() + 1 >= store.totalPaginas()"
+          (click)="store.cambiarPagina(store.paginaActual() + 1)"
+        >
+          Siguiente
+        </button>
+      </div>
+    }
+  }
+</section>
