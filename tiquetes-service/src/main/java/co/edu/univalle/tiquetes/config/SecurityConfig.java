@@ -68,6 +68,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/tiquetes/*/reapertura").hasRole("solicitante")
                 // SCRUM-36: capturas (el servicio revisa que el solicitante sea el dueño)
                 .requestMatchers("/api/tiquetes/*/capturas", "/api/tiquetes/*/capturas/*").hasAnyRole("solicitante", "agente")
+                // SCRUM-29 (RF-08): comentarios inmutables (el servicio revisa que el solicitante sea el dueño)
+                .requestMatchers(HttpMethod.GET, "/api/tiquetes/*/comentarios").hasAnyRole("solicitante", "agente")
+                .requestMatchers(HttpMethod.POST, "/api/tiquetes/*/comentarios").hasAnyRole("solicitante", "agente")
                 // SCRUM-35: solo el agente consulta los intentos rechazados
                 .requestMatchers("/api/auditoria/**").hasRole("agente")
                 .anyRequest().authenticated());
