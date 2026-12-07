@@ -126,6 +126,12 @@ export class MisReportes implements OnInit {
     this.store.cargarReportes({ page: 0, size: 20 });
   }
 
+  protected actualizarLista(): void {
+    this.ultimoCreado.set(null);
+    this.avisoCapturas.set(null);
+    this.store.cargarReportes();
+  }
+
   protected cerrarReporte(reporte: Reporte): void {
     this.api.cambiarEstado(reporte.numero, 'CERRADO').subscribe({
       next: (actualizado) => this.store.actualizarReporteEnLista(actualizado),

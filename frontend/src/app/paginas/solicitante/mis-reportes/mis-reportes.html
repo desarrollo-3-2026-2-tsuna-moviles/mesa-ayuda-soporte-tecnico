@@ -92,7 +92,7 @@
 <section class="tarjeta">
   <div class="encabezado-lista">
     <h2>Mis reportes ({{ store.totalElementos() }})</h2>
-    <button type="button" class="btn-secundario" (click)="store.cargarReportes()">Actualizar</button>
+    <button type="button" class="btn-secundario" (click)="actualizarLista()">Actualizar</button>
   </div>
 
   @if (store.error(); as errLista) {
