@@ -1,6 +1,7 @@
 # Levanta todo el sistema con un solo comando:  docker compose up --build
 #
 # Puertos en la máquina local:
+#   4200  frontend (Angular)
 #   8081  tiquetes-service        8082  plazos-service
 #   8080  Keycloak (admin/admin)  9001  consola MinIO (minio/minio12345)
 #   15672 consola RabbitMQ (guest/guest)
@@ -112,6 +113,16 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+
+  # ---------- Cliente web (Angular standalone) ----------
+  frontend:
+    build: ./frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - tiquetes-service
+      - plazos-service
+      - keycloak
 
 volumes:
   tiquetes-data:
