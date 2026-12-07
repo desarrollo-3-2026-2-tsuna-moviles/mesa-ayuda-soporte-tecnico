@@ -10,6 +10,7 @@ import co.edu.univalle.tiquetes.domain.Prioridad;
 import co.edu.univalle.tiquetes.domain.Tiquete;
 import co.edu.univalle.tiquetes.dto.CrearTiqueteRequest;
 import co.edu.univalle.tiquetes.dto.TiqueteResponse;
+import co.edu.univalle.tiquetes.evento.PublicadorEventos;
 import co.edu.univalle.tiquetes.exception.AccesoDenegadoException;
 import co.edu.univalle.tiquetes.exception.PlazosNoDisponibleException;
 import co.edu.univalle.tiquetes.exception.RecursoNoEncontradoException;
@@ -19,6 +20,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -31,11 +33,21 @@ public class TiqueteService {
 
     private final TiqueteRepository repositorio;
     private final PlazosClient plazosClient;
+    private final PublicadorEventos publicadorEventos;
     private final CalculadoraVencimiento calculadora = new CalculadoraVencimiento();
 
     public TiqueteService(TiqueteRepository repositorio, PlazosClient plazosClient) {
+        this(repositorio, plazosClient, null);
+    }
+
+    @Autowired
+    public TiqueteService(
+            TiqueteRepository repositorio,
+            PlazosClient plazosClient,
+            PublicadorEventos publicadorEventos) {
         this.repositorio = repositorio;
         this.plazosClient = plazosClient;
+        this.publicadorEventos = publicadorEventos;
     }
 
     /**
@@ -66,6 +78,9 @@ public class TiqueteService {
         }
 
         Tiquete guardado = repositorio.save(tiquete);
+        if (publicadorEventos != null && guardado.getVencimiento() != null) {
+            publicadorEventos.publicarCambioDeEstado(guardado, null);
+        }
         return TiqueteResponse.desde(guardado);
     }
 
@@ -82,7 +97,10 @@ public class TiqueteService {
         for (Tiquete tiquete : pendientes) {
             try {
                 completarPlazo(tiquete);
-                repositorio.save(tiquete);
+                Tiquete actualizado = repositorio.save(tiquete);
+                if (publicadorEventos != null && actualizado.getVencimiento() != null) {
+                    publicadorEventos.publicarCambioDeEstado(actualizado, actualizado.getEstado());
+                }
                 completados++;
             } catch (PlazosNoDisponibleException ex) {
                 log.info("plazos-service sigue sin responder; quedan {} reportes pendientes",

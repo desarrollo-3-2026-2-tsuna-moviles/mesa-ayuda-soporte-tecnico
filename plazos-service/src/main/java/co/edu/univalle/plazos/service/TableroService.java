@@ -36,6 +36,20 @@ public class TableroService {
         repositorio.save(entrada);
     }
 
+    /**
+     * SCRUM-38 (RF-06): si llega un cambio de estado sin fecha de vencimiento
+     * (por ejemplo, un reporte pendiente que se cierra), actualiza el estado si ya existía.
+     */
+    public void actualizarEstadoSiExiste(Long numeroTiquete, String estadoNuevo) {
+        if (numeroTiquete == null || estadoNuevo == null || estadoNuevo.isBlank()) {
+            return;
+        }
+        repositorio.findByNumeroTiquete(numeroTiquete).ifPresent(entrada -> {
+            entrada.setEstadoTiquete(estadoNuevo.trim().toUpperCase());
+            repositorio.save(entrada);
+        });
+    }
+
     public TableroResponse armarTablero() {
         return armarTablero(LocalDateTime.now());
     }
