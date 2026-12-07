@@ -51,6 +51,7 @@
     <div class="fila">
       <label for="capturas">Capturas de pantalla (opcional, máx. 3 imágenes de 5 MB)</label>
       <input
+        #inputCapturas
         id="capturas"
         type="file"
         multiple
@@ -81,6 +82,14 @@
       } @else if (creado.vencimiento) {
         <span>Plazo límite: {{ creado.vencimiento | date: 'short' }}.</span>
       }
+      <button
+        type="button"
+        class="btn-cerrar-aviso"
+        aria-label="Cerrar aviso"
+        (click)="ultimoCreado.set(null)"
+      >
+        ×
+      </button>
     </div>
   }
 

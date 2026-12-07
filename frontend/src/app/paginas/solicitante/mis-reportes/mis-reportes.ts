@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -15,6 +15,7 @@ import { TiquetesStore } from '../../../core/state/tiquetes.store';
 
 const MAX_CAPTURAS = 3;
 const MAX_TAMANO_BYTES = 5 * 1024 * 1024;
+const TIPOS_IMAGEN_PERMITIDOS = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
 /**
  * SCRUM-42: vista del solicitante.
@@ -44,6 +45,7 @@ export class MisReportes implements OnInit {
   protected readonly errorFormulario = signal<string | null>(null);
   protected readonly ultimoCreado = signal<Reporte | null>(null);
   protected readonly avisoCapturas = signal<string | null>(null);
+  private readonly inputCapturas = viewChild<ElementRef<HTMLInputElement>>('inputCapturas');
 
   ngOnInit(): void {
     this.store.cargarReportes({ page: 0, size: 20 });
@@ -56,7 +58,8 @@ export class MisReportes implements OnInit {
 
     if (lista.length > MAX_CAPTURAS) {
       this.errorFormulario.set(`Solo puedes adjuntar hasta ${MAX_CAPTURAS} capturas por reporte.`);
-      this.archivosSeleccionados = lista.slice(0, MAX_CAPTURAS);
+      this.archivosSeleccionados = [];
+      input.value = '';
       return;
     }
 
@@ -64,6 +67,15 @@ export class MisReportes implements OnInit {
     if (muyGrande) {
       this.errorFormulario.set(`La imagen "${muyGrande.name}" supera el límite de 5 MB.`);
       this.archivosSeleccionados = [];
+      input.value = '';
+      return;
+    }
+
+    const tipoInvalido = lista.find((f) => f.type && !TIPOS_IMAGEN_PERMITIDOS.has(f.type));
+    if (tipoInvalido) {
+      this.errorFormulario.set('Solo se permiten imágenes PNG, JPG o WEBP.');
+      this.archivosSeleccionados = [];
+      input.value = '';
       return;
     }
 
@@ -81,6 +93,7 @@ export class MisReportes implements OnInit {
     this.enviando.set(true);
     this.errorFormulario.set(null);
     this.avisoCapturas.set(null);
+    this.ultimoCreado.set(null);
 
     this.api
       .crear({
@@ -122,6 +135,10 @@ export class MisReportes implements OnInit {
     this.titulo = '';
     this.descripcion = '';
     this.archivosSeleccionados = [];
+    const el = this.inputCapturas()?.nativeElement;
+    if (el) {
+      el.value = '';
+    }
     this.enviando.set(false);
     this.store.cargarReportes({ page: 0, size: 20 });
   }
