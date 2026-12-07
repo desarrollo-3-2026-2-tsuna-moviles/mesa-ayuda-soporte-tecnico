@@ -117,8 +117,10 @@
       }
       @for (c of comentarios(); track c.id) {
         <div class="comentario">
-          <strong>{{ c.autor }}</strong>
-          <span class="vacio">{{ c.fechaCreacion | date: 'dd/MM/yyyy HH:mm' }}</span>
+          <div class="comentario-encabezado">
+            <strong>{{ c.autor }}</strong>
+            <span class="vacio">· {{ c.fechaCreacion | date: 'dd/MM/yyyy HH:mm' }}</span>
+          </div>
           <p>{{ c.contenido }}</p>
         </div>
       }
