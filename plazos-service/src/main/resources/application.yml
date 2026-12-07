@@ -40,3 +40,6 @@ management:
 # SCRUM-33: con false todos los endpoints quedan abiertos (solo para pruebas)
 seguridad:
   activa: ${SEGURIDAD_ACTIVA:true}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
