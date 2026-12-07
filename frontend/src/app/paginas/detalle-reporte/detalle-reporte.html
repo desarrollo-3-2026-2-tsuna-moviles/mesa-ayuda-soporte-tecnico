@@ -31,6 +31,38 @@
       </dd>
     </dl>
     <p class="descripcion">{{ r.descripcion }}</p>
+
+    @if (avisoAccion(); as aviso) {
+      <p class="aviso">{{ aviso }}</p>
+    }
+    @if (errorAccion(); as errAccion) {
+      <p class="error">{{ errAccion }}</p>
+    }
+
+    @if (auth.tieneRol('solicitante') && r.estado === 'RESUELTO') {
+      <div class="acciones-solicitante">
+        <button type="button" class="btn-accion" [disabled]="procesandoAccion()" (click)="cerrarReporte()">
+          Cerrar reporte
+        </button>
+      </div>
+    }
+
+    @if (auth.tieneRol('solicitante') && r.estado === 'CERRADO') {
+      <form (ngSubmit)="reabrirReporte()" class="reapertura">
+        <label for="motivo-reapertura">Motivo de reapertura (dentro de los 3 días posteriores al cierre)</label>
+        <textarea
+          id="motivo-reapertura"
+          name="motivoReapertura"
+          [(ngModel)]="motivoReapertura"
+          rows="2"
+          placeholder="Explica por qué el problema continúa"
+          required
+        ></textarea>
+        <button type="submit" class="btn-accion" [disabled]="procesandoAccion() || !motivoReapertura.trim()">
+          Reabrir reporte
+        </button>
+      </form>
+    }
   </section>
 
   @if (auth.tieneRol('agente')) {

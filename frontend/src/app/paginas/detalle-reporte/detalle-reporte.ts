@@ -35,6 +35,10 @@ export class DetalleReporte implements OnInit {
   protected readonly comentarios = signal<Comentario[]>([]);
   protected readonly comentariosDisponibles = signal(true);
   protected nuevoComentario = '';
+  protected readonly procesandoAccion = signal(false);
+  protected readonly avisoAccion = signal<string | null>(null);
+  protected readonly errorAccion = signal<string | null>(null);
+  protected motivoReapertura = '';
 
   ngOnInit(): void {
     this.numero = Number(this.ruta.snapshot.paramMap.get('numero'));
@@ -100,6 +104,49 @@ export class DetalleReporte implements OnInit {
         this.nuevoComentario = '';
       },
       error: () => this.error.set('No se pudo guardar el comentario'),
+    });
+  }
+
+  /** Solicitante: cierra su reporte cuando está RESUELTO. */
+  protected cerrarReporte(): void {
+    this.procesandoAccion.set(true);
+    this.avisoAccion.set(null);
+    this.errorAccion.set(null);
+
+    this.api.cambiarEstado(this.numero, 'CERRADO').subscribe({
+      next: (actualizado) => {
+        this.reporte.set(actualizado);
+        this.avisoAccion.set('El reporte fue cerrado.');
+        this.procesandoAccion.set(false);
+      },
+      error: (err) => {
+        this.errorAccion.set(err?.error?.mensaje ?? 'No se pudo cerrar el reporte.');
+        this.procesandoAccion.set(false);
+      },
+    });
+  }
+
+  /** RF-10 (SCRUM-50): solicitante reabre un reporte cerrado dentro de los 3 días siguientes. */
+  protected reabrirReporte(): void {
+    const motivo = this.motivoReapertura.trim();
+    if (!motivo) {
+      return;
+    }
+    this.procesandoAccion.set(true);
+    this.avisoAccion.set(null);
+    this.errorAccion.set(null);
+
+    this.api.reabrir(this.numero, motivo).subscribe({
+      next: (actualizado) => {
+        this.reporte.set(actualizado);
+        this.motivoReapertura = '';
+        this.avisoAccion.set('El reporte fue reabierto y quedó asignado.');
+        this.procesandoAccion.set(false);
+      },
+      error: (err) => {
+        this.errorAccion.set(err?.error?.mensaje ?? 'No se pudo reabrir el reporte.');
+        this.procesandoAccion.set(false);
+      },
     });
   }
 
