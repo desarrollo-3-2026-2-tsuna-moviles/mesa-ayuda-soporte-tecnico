@@ -49,6 +49,7 @@ services:
       DB_USER: plazos
       DB_PASSWORD: plazos
       KEYCLOAK_JWK_URI: http://keycloak:8080/realms/mesa-ayuda/protocol/openid-connect/certs
+      RABBITMQ_HOST: rabbitmq
     ports:
       - "8082:8082"
     depends_on:
