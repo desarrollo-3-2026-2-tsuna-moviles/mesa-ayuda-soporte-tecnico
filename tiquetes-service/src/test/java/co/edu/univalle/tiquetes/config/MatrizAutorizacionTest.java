@@ -113,7 +113,7 @@ class MatrizAutorizacionTest {
         // Ambos intentos quedan en el registro de auditoría
         mockMvc.perform(get("/api/auditoria/rechazos").with(usuario("agente1", "agente")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.usuario == 'dario' && @.estado == 403)]").exists());
+                .andExpect(jsonPath("$[?(@.usuario == 'dario' && @.codigo == 403)]").exists());
     }
 
     @Test

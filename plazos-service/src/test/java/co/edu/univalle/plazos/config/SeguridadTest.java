@@ -103,6 +103,6 @@ class SeguridadTest {
                                         .subject("agente1")
                                         .claim("realm_access", Map.of("roles", List.of("agente"))))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.usuario == 'solicitante1' && @.estado == 403)]").exists());
+                .andExpect(jsonPath("$[?(@.usuario == 'solicitante1' && @.codigo == 403)]").exists());
     }
 }
