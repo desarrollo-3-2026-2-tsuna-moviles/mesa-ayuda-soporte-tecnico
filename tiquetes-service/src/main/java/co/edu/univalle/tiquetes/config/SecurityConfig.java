@@ -56,9 +56,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 // Solicitante: registra reportes
                 .requestMatchers(HttpMethod.POST, "/api/tiquetes").hasRole("solicitante")
-                // Agente: asigna, ve el historial y usa el diagnóstico
+                // Agente: asigna, ve el historial, el resumen y usa el diagnóstico
                 .requestMatchers(HttpMethod.PUT, "/api/tiquetes/*/asignacion").hasRole("agente")
                 .requestMatchers(HttpMethod.GET, "/api/tiquetes/*/historial").hasRole("agente")
+                .requestMatchers(HttpMethod.GET, "/api/tiquetes/resumen").hasRole("agente")
                 .requestMatchers("/api/diagnostico/**").hasRole("agente")
                 // Los dos: consultar reportes y cambiar estado
                 // (el servicio filtra: el solicitante solo ve y cierra lo suyo)

@@ -37,6 +37,17 @@ export interface PaginaReportes {
   last: boolean;
 }
 
+export interface ResumenCategoria {
+  categoria: string;
+  abierto: number;
+  asignado: number;
+  enProgreso: number;
+  resuelto: number;
+  cerrado: number;
+  vencidos: number;
+  total: number;
+}
+
 /** Datos de un reporte tal como los devuelve tiquetes-service. */
 export interface Reporte {
   numero: number;
@@ -128,6 +139,11 @@ export class ReportesService {
   /** RF-10: reabrir un reporte cerrado con motivo. */
   reabrir(numero: number, motivo: string): Observable<Reporte> {
     return this.http.put<Reporte>(`${this.api}/${numero}/reapertura`, { motivo });
+  }
+
+  /** RF-11 (opcional): resumen por categoría, estado y vencidos. */
+  resumen(): Observable<ResumenCategoria[]> {
+    return this.http.get<ResumenCategoria[]>(`${this.api}/resumen`);
   }
 
   historial(numero: number): Observable<MovimientoHistorial[]> {
