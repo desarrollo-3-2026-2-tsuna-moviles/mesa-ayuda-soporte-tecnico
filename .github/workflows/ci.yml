@@ -40,3 +40,10 @@ jobs:
         with:
           name: reportes-${{ matrix.servicio }}
           path: ${{ matrix.servicio }}/target/surefire-reports/
+
+      - name: Guardar informe de cobertura JaCoCo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-${{ matrix.servicio }}
+          path: ${{ matrix.servicio }}/target/site/jacoco/
