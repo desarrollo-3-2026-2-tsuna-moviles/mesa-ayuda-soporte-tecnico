@@ -102,6 +102,48 @@ describe('MisReportes', () => {
     expect(html.textContent).toContain('Plazo pendiente de calcular');
   });
 
+  it('limpia el banner de último reporte creado al actualizar la lista', () => {
+    const fixture = TestBed.createComponent(MisReportes);
+    fixture.detectChanges();
+    http.expectOne(`${API}?page=0&size=20`).flush(PAGINA_VACIA);
+
+    const comp = fixture.componentInstance as unknown as {
+      titulo: string;
+      descripcion: string;
+      registrar(): void;
+      actualizarLista(): void;
+    };
+    comp.titulo = 'Sin red';
+    comp.descripcion = 'Cable desconectado';
+    comp.registrar();
+
+    http.expectOne(API).flush({
+      numero: 42,
+      titulo: 'Sin red',
+      descripcion: 'Cable desconectado',
+      categoria: 'HARDWARE',
+      prioridad: 'MEDIA',
+      estado: 'ABIERTO',
+      fechaCreacion: '2026-12-06T12:00:00',
+      vencimiento: null,
+      estadoPlazo: 'PENDIENTE',
+      responsable: null,
+      solicitante: 'solicitante1',
+    });
+    http.expectOne(`${API}?page=0&size=20`).flush(PAGINA_VACIA);
+    fixture.detectChanges();
+
+    const html = fixture.nativeElement as HTMLElement;
+    expect(html.textContent).toContain('Reporte #42 registrado');
+
+    comp.actualizarLista();
+    http.expectOne(`${API}?page=0&size=20`).flush(PAGINA_VACIA);
+    fixture.detectChanges();
+
+    expect(html.textContent).not.toContain('Reporte #42 registrado');
+    expect(html.textContent).not.toContain('Plazo pendiente de calcular');
+  });
+
   it('permite cerrar un reporte resuelto', () => {
     const fixture = TestBed.createComponent(MisReportes);
     fixture.detectChanges();
