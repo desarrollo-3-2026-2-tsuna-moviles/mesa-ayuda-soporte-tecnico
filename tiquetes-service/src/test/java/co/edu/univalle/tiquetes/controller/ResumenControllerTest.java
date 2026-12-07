@@ -10,6 +10,9 @@ import co.edu.univalle.tiquetes.domain.EstadoPlazo;
 import co.edu.univalle.tiquetes.domain.EstadoTiquete;
 import co.edu.univalle.tiquetes.domain.Prioridad;
 import co.edu.univalle.tiquetes.domain.Tiquete;
+import co.edu.univalle.tiquetes.repository.CapturaRepository;
+import co.edu.univalle.tiquetes.repository.ComentarioRepository;
+import co.edu.univalle.tiquetes.repository.HistorialAsignacionRepository;
 import co.edu.univalle.tiquetes.repository.TiqueteRepository;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,8 +32,20 @@ class ResumenControllerTest {
     @Autowired
     private TiqueteRepository repositorio;
 
+    @Autowired
+    private ComentarioRepository comentarioRepository;
+
+    @Autowired
+    private CapturaRepository capturaRepository;
+
+    @Autowired
+    private HistorialAsignacionRepository historialRepository;
+
     @BeforeEach
     void limpiar() {
+        comentarioRepository.deleteAll();
+        capturaRepository.deleteAll();
+        historialRepository.deleteAll();
         repositorio.deleteAll();
     }
 
