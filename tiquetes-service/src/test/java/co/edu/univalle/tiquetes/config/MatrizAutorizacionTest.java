@@ -74,11 +74,12 @@ class MatrizAutorizacionTest {
     }
 
     @Test
-    void elAgenteNoRegistraReportes() throws Exception {
+    void elAgenteTambienPuedeRegistrarReportes() throws Exception {
         mockMvc.perform(post("/api/tiquetes")
                         .with(usuario("agente1", "agente"))
                         .contentType(MediaType.APPLICATION_JSON).content(REPORTE))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.solicitante").value("agente1"));
     }
 
     @Test
@@ -93,11 +94,26 @@ class MatrizAutorizacionTest {
     }
 
     @Test
-    void elSolicitanteNoPuedeAbrirElReporteDeOtro() throws Exception {
+    void elSolicitanteNoPuedeAbrirElReporteDeOtroNiSeFiltranDatosYSeAudita() throws Exception {
         String ajeno = crearReporteComo("carla");
 
-        mockMvc.perform(get("/api/tiquetes/" + ajeno).with(usuario("dario", "solicitante")))
-                .andExpect(status().isForbidden());
+        String cuerpo403 = mockMvc.perform(get("/api/tiquetes/" + ajeno).with(usuario("dario", "solicitante")))
+                .andExpect(status().isForbidden())
+                .andReturn().getResponse().getContentAsString();
+
+        // RQ-03: no filtrar datos del reporte ajeno en la respuesta de rechazo
+        org.assertj.core.api.Assertions.assertThat(cuerpo403)
+                .doesNotContain("Sin red")
+                .doesNotContain("No hay internet");
+
+        // Petición sin token responde 401
+        mockMvc.perform(get("/api/tiquetes/" + ajeno))
+                .andExpect(status().isUnauthorized());
+
+        // Ambos intentos quedan en el registro de auditoría
+        mockMvc.perform(get("/api/auditoria/rechazos").with(usuario("agente1", "agente")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.usuario == 'dario' && @.codigo == 403)]").exists());
     }
 
     @Test
