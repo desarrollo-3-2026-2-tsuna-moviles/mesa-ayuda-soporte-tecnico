@@ -1,19 +1,27 @@
 # Mediciones de los requisitos de calidad
 
-## RQ-01 · Disponibilidad (SCRUM-46)
+Resumen de los tres escenarios de calidad medidos y reproducibles del proyecto:
 
-**Meta:** con plazos-service caído, los reportes se registran en menos de 2 s; cuando plazos-service vuelve, todos obtienen su plazo en 60 s o menos.
+| Requisito | Atributo | Meta | Resultado obtenido | Informe y evidencia |
+|---|---|---|---|---|
+| **RQ-01** | Disponibilidad | 100 % atendidos en modo degradado · detección ≤ 2 s · recuperación ≤ 60 s | 10/10 registrados · máx. 1868 ms (prom. 808 ms) · recuperación en 9.1 s | [`rq01-resultados.md`](rq01-resultados.md) · [`scripts/medir-rq01.ps1`](../../scripts/medir-rq01.ps1) |
+| **RQ-02** | Testabilidad | Cobertura dominio ≥ 70 % · suite < 60 s · 0 contenedores · falla ante error inyectado | `tiquetes-service`: **97.19 %** (57 s) · `plazos-service`: **97.46 %** (44 s) · 7 pruebas fallan al inyectar error | [`rq02-resultados.md`](rq02-resultados.md) · [`rq02-cobertura/`](rq02-cobertura/) |
+| **RQ-03** | Seguridad | 16 peticiones de la matriz cumplidas · 0 filtración de datos · 401 sin token · auditoría 401/403 | 16/16 + 401 verificados · mensaje genérico sin datos · registros en `intentos_rechazados` | [`rq03-resultados.md`](rq03-resultados.md) · [`rq03-seguridad.sh`](rq03-seguridad.sh) |
 
-**Cómo se mide:**
+## Cómo reproducir cada medición
 
-1. Levantar todo: `docker compose up --build` y esperar a que arranque.
-2. En otra terminal, desde la raíz del repositorio:
-
+1. **RQ-01 (Disponibilidad)**:
    ```powershell
+   docker compose up --build -d
    powershell -ExecutionPolicy Bypass -File scripts\medir-rq01.ps1
    ```
-
-3. El script primero hace una consulta de calentamiento (la primera petición autenticada después de arrancar tarda varios segundos porque descarga las llaves de Keycloak y abre la conexión a la base de datos; en una primera corrida sin calentamiento el reporte #1 tardó 9,1 s y los demás menos de 80 ms). Después detiene plazos-service, registra 10 reportes como `solicitante1` midiendo cada respuesta, vuelve a levantar plazos-service y consulta los reportes hasta que todos tienen plazo.
-4. La tabla queda en [`rq01-resultados.md`](rq01-resultados.md): número de cada reporte, tiempo de respuesta, hora en que obtuvo su plazo y segundos desde que plazos-service volvió.
-
-Los reportes se registran con las mismas llamadas HTTP que usa el frontend (`POST /api/tiquetes` con el token de Keycloak).
+2. **RQ-02 (Testabilidad y cobertura)**:
+   ```bash
+   cd tiquetes-service && mvn -B verify
+   cd ../plazos-service && mvn -B verify
+   ```
+3. **RQ-03 (Seguridad y auditoría)**:
+   ```bash
+   docker compose up --build -d
+   bash docs/mediciones/rq03-seguridad.sh
+   ```
