@@ -81,6 +81,13 @@
   border-bottom: 1px solid #eef0f3;
 }
 
+.comentario-encabezado {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
 .comentario p {
   margin: 0.25rem 0 0;
 }
