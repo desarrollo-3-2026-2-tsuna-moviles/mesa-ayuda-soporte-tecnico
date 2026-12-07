@@ -1,0 +1,54 @@
+services:
+  - type: web
+    name: mesa-ayuda-plazos
+    runtime: docker
+    rootDir: plazos-service
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: JAVA_TOOL_OPTIONS
+        value: -Xmx300m
+      - key: CORS_ALLOWED_ORIGINS
+        value: http://localhost:4200,https://mesa-ayuda.tsuna2001.win
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: KEYCLOAK_JWK_URI
+        sync: false
+      - key: RABBITMQ_URI
+        sync: false
+
+  - type: web
+    name: mesa-ayuda-tiquetes
+    runtime: docker
+    rootDir: tiquetes-service
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: JAVA_TOOL_OPTIONS
+        value: -Xmx300m
+      - key: CORS_ALLOWED_ORIGINS
+        value: http://localhost:4200,https://mesa-ayuda.tsuna2001.win
+      - key: MINIO_BUCKET
+        value: capturas
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: KEYCLOAK_JWK_URI
+        sync: false
+      - key: RABBITMQ_URI
+        sync: false
+      - key: PLAZOS_URL
+        sync: false
+      - key: MINIO_URL
+        sync: false
+      - key: MINIO_USUARIO
+        sync: false
+      - key: MINIO_CLAVE
+        sync: false
