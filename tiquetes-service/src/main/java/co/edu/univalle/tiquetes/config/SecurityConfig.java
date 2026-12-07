@@ -2,6 +2,7 @@ package co.edu.univalle.tiquetes.config;
 
 import co.edu.univalle.tiquetes.auditoria.RechazoNoAutenticado;
 import co.edu.univalle.tiquetes.auditoria.RechazoSinPermiso;
+import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -28,6 +29,9 @@ public class SecurityConfig {
     /** En las pruebas de controladores vale false (ver test/resources/application.yml). */
     @Value("${seguridad.activa:true}")
     private boolean seguridadActiva;
+
+    @Value("${cors.allowed-origins:http://localhost:4200}")
+    private String corsAllowedOrigins;
 
     // SCRUM-35: registran cada petición rechazada (401 y 403)
     private final RechazoNoAutenticado rechazoNoAutenticado;
@@ -97,11 +101,14 @@ public class SecurityConfig {
         return convertidor;
     }
 
-    /** El frontend Angular (localhost:4200) puede llamar a la API con su token. */
+    /** El frontend Angular (localhost:4200 o CORS_ALLOWED_ORIGINS) puede llamar a la API con su token. */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration cors = new CorsConfiguration();
-        cors.setAllowedOrigins(List.of("http://localhost:4200"));
+        cors.setAllowedOrigins(Arrays.stream(corsAllowedOrigins.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList());
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cors.setAllowedHeaders(List.of("*"));
 
