@@ -47,6 +47,17 @@ public class Tiquete {
     @Enumerated(EnumType.STRING)
     private EstadoPlazo estadoPlazo;
 
+    /** SCRUM-34: usuario de Keycloak que registró el reporte. */
+    @Column(length = 120)
+    private String solicitante;
+
+    /** RF-05: agente que tiene el reporte. Vacío mientras nadie lo toma. */
+    @Column(length = 120)
+    private String responsable;
+
+    /** SCRUM-50: cuándo se cerró; sirve para el plazo de 3 días para reabrir. */
+    private LocalDateTime fechaCierre;
+
     public Tiquete() {
     }
 
@@ -116,5 +127,29 @@ public class Tiquete {
 
     public void setEstadoPlazo(EstadoPlazo estadoPlazo) {
         this.estadoPlazo = estadoPlazo;
+    }
+
+    public String getResponsable() {
+        return responsable;
+    }
+
+    public void setResponsable(String responsable) {
+        this.responsable = responsable;
+    }
+
+    public String getSolicitante() {
+        return solicitante;
+    }
+
+    public void setSolicitante(String solicitante) {
+        this.solicitante = solicitante;
+    }
+
+    public LocalDateTime getFechaCierre() {
+        return fechaCierre;
+    }
+
+    public void setFechaCierre(LocalDateTime fechaCierre) {
+        this.fechaCierre = fechaCierre;
     }
 }

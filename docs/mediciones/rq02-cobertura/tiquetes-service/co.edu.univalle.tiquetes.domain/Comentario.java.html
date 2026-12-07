@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Comentario.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">tiquetes-service</a> &gt; <a href="index.source.html" class="el_package">co.edu.univalle.tiquetes.domain</a> &gt; <span class="el_source">Comentario.java</span></div><h1>Comentario.java</h1><pre class="source lang-java linenums">package co.edu.univalle.tiquetes.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import java.time.LocalDateTime;
+import java.util.Objects;
+
+/**
+ * Comentario inmutable asociado a un reporte (RF-08).
+ * No expone setters ni operaciones de modificación.
+ */
+@Entity
+@Table(name = &quot;comentarios&quot;)
+public class Comentario {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;tiquete_id&quot;, nullable = false, updatable = false)
+    private Tiquete tiquete;
+
+    @Column(nullable = false, updatable = false, length = 120)
+    private String autor;
+
+    @Column(nullable = false, updatable = false, length = 2000)
+    private String contenido;
+
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime fechaCreacion;
+
+<span class="fc" id="L40">    protected Comentario() {</span>
+<span class="fc" id="L41">    }</span>
+
+<span class="fc" id="L43">    public Comentario(Tiquete tiquete, String autor, String contenido, LocalDateTime fechaCreacion) {</span>
+<span class="fc" id="L44">        this.tiquete = Objects.requireNonNull(tiquete, &quot;El reporte es obligatorio&quot;);</span>
+<span class="fc" id="L45">        this.fechaCreacion = Objects.requireNonNull(fechaCreacion, &quot;La fecha de creación es obligatoria&quot;);</span>
+<span class="pc bpc" id="L46" title="1 of 4 branches missed.">        if (autor == null || autor.isBlank()) {</span>
+<span class="fc" id="L47">            throw new IllegalArgumentException(&quot;El autor es obligatorio&quot;);</span>
+        }
+<span class="pc bpc" id="L49" title="1 of 4 branches missed.">        if (contenido == null || contenido.isBlank()) {</span>
+<span class="fc" id="L50">            throw new IllegalArgumentException(&quot;El contenido es obligatorio&quot;);</span>
+        }
+<span class="fc" id="L52">        this.autor = autor.trim();</span>
+<span class="fc" id="L53">        this.contenido = contenido.trim();</span>
+<span class="fc" id="L54">    }</span>
+
+    public Long getId() {
+<span class="fc" id="L57">        return id;</span>
+    }
+
+    public Tiquete getTiquete() {
+<span class="fc" id="L61">        return tiquete;</span>
+    }
+
+    public String getAutor() {
+<span class="fc" id="L65">        return autor;</span>
+    }
+
+    public String getContenido() {
+<span class="fc" id="L69">        return contenido;</span>
+    }
+
+    public LocalDateTime getFechaCreacion() {
+<span class="fc" id="L73">        return fechaCreacion;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

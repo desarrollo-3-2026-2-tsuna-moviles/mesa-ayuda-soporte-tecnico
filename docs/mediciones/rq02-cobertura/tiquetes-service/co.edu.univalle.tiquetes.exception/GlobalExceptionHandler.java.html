@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GlobalExceptionHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">tiquetes-service</a> &gt; <a href="index.source.html" class="el_package">co.edu.univalle.tiquetes.exception</a> &gt; <span class="el_source">GlobalExceptionHandler.java</span></div><h1>GlobalExceptionHandler.java</h1><pre class="source lang-java linenums">package co.edu.univalle.tiquetes.exception;
+
+import co.edu.univalle.tiquetes.auditoria.RegistroRechazos;
+import jakarta.servlet.http.HttpServletRequest;
+import java.security.Principal;
+import co.edu.univalle.tiquetes.almacen.AlmacenNoDisponibleException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.data.mapping.PropertyReferenceException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    private final RegistroRechazos registroRechazos;
+
+<span class="fc" id="L27">    public GlobalExceptionHandler(RegistroRechazos registroRechazos) {</span>
+<span class="fc" id="L28">        this.registroRechazos = registroRechazos;</span>
+<span class="fc" id="L29">    }</span>
+
+    @ExceptionHandler(PlazosNoDisponibleException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; plazosNoDisponible(PlazosNoDisponibleException ex) {
+<span class="fc" id="L33">        return construir(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(RecursoNoEncontradoException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; recursoNoEncontrado(RecursoNoEncontradoException ex) {
+<span class="fc" id="L38">        return construir(HttpStatus.NOT_FOUND, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(CapturaInvalidaException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; capturaInvalida(CapturaInvalidaException ex) {
+<span class="fc" id="L43">        return construir(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(LimiteDeCapturasException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; limiteDeCapturas(LimiteDeCapturasException ex) {
+<span class="fc" id="L48">        return construir(HttpStatus.CONFLICT, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(AlmacenNoDisponibleException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; almacenNoDisponible(AlmacenNoDisponibleException ex) {
+<span class="nc" id="L53">        return construir(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; archivoMuyGrande(MaxUploadSizeExceededException ex) {
+<span class="nc" id="L58">        return construir(HttpStatus.PAYLOAD_TOO_LARGE, &quot;La captura no puede pasar de 5 MB&quot;);</span>
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; faltaArchivo(MissingServletRequestPartException ex) {
+<span class="fc" id="L63">        return construir(HttpStatus.BAD_REQUEST, &quot;Debe enviar el archivo en el campo 'archivo'&quot;);</span>
+    }
+
+    /**
+     * SCRUM-35 (RQ-03): el rechazo queda registrado y la respuesta usa un mensaje
+     * general, sin ningún dato del reporte que se intentó ver.
+     */
+    @ExceptionHandler(AccesoDenegadoException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; accesoDenegado(AccesoDenegadoException ex,
+            HttpServletRequest peticion, Principal usuario) {
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        registroRechazos.registrar(peticion, usuario == null ? null : usuario.getName(), 403);</span>
+<span class="fc" id="L74">        return construir(HttpStatus.FORBIDDEN, &quot;No tienes permiso para acceder a este recurso&quot;);</span>
+    }
+
+    @ExceptionHandler(ReaperturaInvalidaException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; reaperturaInvalida(ReaperturaInvalidaException ex) {
+<span class="fc" id="L79">        return construir(HttpStatus.CONFLICT, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(CambioDeEstadoInvalidoException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; cambioDeEstadoInvalido(CambioDeEstadoInvalidoException ex) {
+<span class="fc" id="L84">        return construir(HttpStatus.CONFLICT, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(AsignacionInvalidaException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; asignacionInvalida(AsignacionInvalidaException ex) {
+<span class="fc" id="L89">        return construir(HttpStatus.CONFLICT, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; argumentoInvalido(IllegalArgumentException ex) {
+<span class="nc" id="L94">        return construir(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; datosInvalidos(MethodArgumentNotValidException ex) {
+<span class="fc" id="L99">        String mensaje = &quot;Datos inválidos&quot;;</span>
+<span class="fc" id="L100">        FieldError primerError = ex.getBindingResult().getFieldError();</span>
+<span class="pc bpc" id="L101" title="2 of 4 branches missed.">        if (primerError != null &amp;&amp; primerError.getDefaultMessage() != null) {</span>
+<span class="fc" id="L102">            mensaje = primerError.getDefaultMessage();</span>
+        }
+<span class="fc" id="L104">        return construir(HttpStatus.BAD_REQUEST, mensaje);</span>
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; cuerpoIlegible(HttpMessageNotReadableException ex) {
+<span class="fc" id="L109">        return construir(HttpStatus.BAD_REQUEST, &quot;El cuerpo de la petición no es válido&quot;);</span>
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; peticionInvalida(MissingServletRequestParameterException ex) {
+<span class="fc" id="L114">        return construir(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; tipoParametroInvalido(MethodArgumentTypeMismatchException ex) {
+<span class="fc" id="L119">        return construir(HttpStatus.BAD_REQUEST, &quot;Valor inválido para el parámetro '&quot; + ex.getName() + &quot;'&quot;);</span>
+    }
+
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; ordenInvalido(PropertyReferenceException ex) {
+<span class="nc" id="L124">        return construir(HttpStatus.BAD_REQUEST, &quot;Campo de ordenamiento inválido: &quot; + ex.getPropertyName());</span>
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; metodoNoSoportado(HttpRequestMethodNotSupportedException ex) {
+<span class="fc" id="L129">        return construir(HttpStatus.METHOD_NOT_ALLOWED, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; rutaNoEncontrada(NoResourceFoundException ex) {
+<span class="fc" id="L134">        return construir(HttpStatus.NOT_FOUND, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity&lt;ErrorResponse&gt; general(Exception ex) {
+<span class="nc" id="L139">        return construir(HttpStatus.INTERNAL_SERVER_ERROR, &quot;Error interno del servidor&quot;);</span>
+    }
+
+    private ResponseEntity&lt;ErrorResponse&gt; construir(HttpStatus estado, String mensaje) {
+<span class="fc" id="L143">        ErrorResponse cuerpo = new ErrorResponse(estado.value(), estado.getReasonPhrase(), mensaje);</span>
+<span class="fc" id="L144">        return ResponseEntity.status(estado).body(cuerpo);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

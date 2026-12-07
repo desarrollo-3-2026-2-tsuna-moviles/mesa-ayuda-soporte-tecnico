@@ -1,0 +1,56 @@
+<div class="encabezado">
+  <div>
+    <h1>Tabla de compromisos</h1>
+    <p class="nota">
+      Define las horas de respuesta por categoría y prioridad. Los cambios aplican a los reportes nuevos; los ya creados conservan su vencimiento original.
+    </p>
+  </div>
+  <button type="button" class="btn-secundario" (click)="cargar()">Actualizar</button>
+</div>
+
+@if (aviso(); as msg) {
+  <p class="alerta exito">{{ msg }}</p>
+}
+@if (error(); as err) {
+  <p class="alerta error">{{ err }}</p>
+}
+
+<section class="tarjeta">
+  @if (cargando()) {
+    <p class="vacio">Cargando compromisos...</p>
+  } @else if (compromisos().length === 0) {
+    <p class="vacio">No hay compromisos configurados.</p>
+  } @else {
+    <table class="tabla">
+      <thead>
+        <tr>
+          <th>Categoría</th>
+          <th>Prioridad</th>
+          <th>Horas de respuesta</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of compromisos(); track c.id) {
+          <tr>
+            <td>{{ c.categoria }}</td>
+            <td>{{ c.prioridad }}</td>
+            <td>
+              <input
+                type="number"
+                min="1"
+                max="720"
+                [name]="'horas-' + c.id"
+                [(ngModel)]="horasEditadas[c.id]"
+                aria-label="Horas de respuesta"
+              />
+            </td>
+            <td>
+              <button type="button" class="btn-primario" (click)="guardar(c)">Guardar</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

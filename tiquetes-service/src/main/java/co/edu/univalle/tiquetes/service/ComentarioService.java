@@ -4,6 +4,7 @@ import co.edu.univalle.tiquetes.domain.Comentario;
 import co.edu.univalle.tiquetes.domain.Tiquete;
 import co.edu.univalle.tiquetes.dto.ComentarioResponse;
 import co.edu.univalle.tiquetes.dto.CrearComentarioRequest;
+import co.edu.univalle.tiquetes.exception.AccesoDenegadoException;
 import co.edu.univalle.tiquetes.exception.RecursoNoEncontradoException;
 import co.edu.univalle.tiquetes.repository.ComentarioRepository;
 import co.edu.univalle.tiquetes.repository.TiqueteRepository;
@@ -25,13 +26,17 @@ public class ComentarioService {
     }
 
     @Transactional
-    public ComentarioResponse agregar(Long numeroTiquete, CrearComentarioRequest datos) {
-        Tiquete tiquete = tiqueteRepository.findById(numeroTiquete)
-                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el reporte " + numeroTiquete));
+    public ComentarioResponse agregar(
+            Long numeroTiquete,
+            CrearComentarioRequest datos,
+            String soloDe,
+            String usuarioAutenticado) {
+        Tiquete tiquete = buscarTiqueteConPermiso(numeroTiquete, soloDe);
+        String autor = resolverAutor(usuarioAutenticado, datos.autor());
 
         Comentario comentario = new Comentario(
                 tiquete,
-                datos.autor(),
+                autor,
                 datos.contenido(),
                 LocalDateTime.now());
 
@@ -39,13 +44,30 @@ public class ComentarioService {
     }
 
     @Transactional(readOnly = true)
-    public List<ComentarioResponse> listarPorTiquete(Long numeroTiquete) {
-        if (!tiqueteRepository.existsById(numeroTiquete)) {
-            throw new RecursoNoEncontradoException("No existe el reporte " + numeroTiquete);
-        }
+    public List<ComentarioResponse> listarPorTiquete(Long numeroTiquete, String soloDe) {
+        buscarTiqueteConPermiso(numeroTiquete, soloDe);
         return comentarioRepository.findByTiqueteIdOrderByFechaCreacionAscIdAsc(numeroTiquete)
                 .stream()
                 .map(ComentarioResponse::desde)
                 .toList();
+    }
+
+    private Tiquete buscarTiqueteConPermiso(Long numeroTiquete, String soloDe) {
+        Tiquete tiquete = tiqueteRepository.findById(numeroTiquete)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el reporte " + numeroTiquete));
+        if (soloDe != null && !soloDe.equals(tiquete.getSolicitante())) {
+            throw new AccesoDenegadoException("No tienes permiso sobre este reporte");
+        }
+        return tiquete;
+    }
+
+    private String resolverAutor(String usuarioAutenticado, String autorRequest) {
+        if (usuarioAutenticado != null && !usuarioAutenticado.isBlank()) {
+            return usuarioAutenticado;
+        }
+        if (autorRequest != null && !autorRequest.isBlank()) {
+            return autorRequest;
+        }
+        throw new IllegalArgumentException("El autor es obligatorio");
     }
 }

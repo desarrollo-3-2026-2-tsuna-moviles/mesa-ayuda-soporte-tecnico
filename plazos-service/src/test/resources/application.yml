@@ -7,3 +7,11 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+
+# Las pruebas de los controladores no envían token; la seguridad se prueba aparte (SeguridadTest)
+seguridad:
+  activa: false

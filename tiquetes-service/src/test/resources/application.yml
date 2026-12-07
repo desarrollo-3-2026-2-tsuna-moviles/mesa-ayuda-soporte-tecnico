@@ -7,9 +7,23 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+  rabbitmq:
+    host: localhost
+    port: 1
+
+management:
+  health:
+    rabbit:
+      enabled: false
 
 # Apunta a un puerto donde no hay nada: simula plazos-service caído
 plazos:
   url: http://localhost:1
   timeout-conexion: 1s
   timeout-lectura: 1s
+  # SCRUM-46: límite de toda la llamada, incluida la búsqueda del nombre (DNS)
+  timeout-total: 1500ms
+
+# Las pruebas de los controladores no envían token; la seguridad se prueba aparte (SeguridadTest)
+seguridad:
+  activa: false

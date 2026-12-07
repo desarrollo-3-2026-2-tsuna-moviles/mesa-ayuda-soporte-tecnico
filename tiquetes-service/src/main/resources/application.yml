@@ -13,15 +13,49 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+  # SCRUM-36: tamaño máximo de una captura
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  # SCRUM-33: llaves públicas de Keycloak para validar la firma del token
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWK_URI:http://localhost:8080/realms/mesa-ayuda/protocol/openid-connect/certs}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+# Evento asíncrono de cambio de estado (RF-06 / SCRUM-37)
+eventos:
+  exchange: tiquetes.eventos
+  routing-key-cambio-estado: tiquete.cambio-estado
 
 # Llamada síncrona a plazos-service (RQ-01: el timeout debe estar declarado)
 plazos:
   url: ${PLAZOS_URL:http://localhost:8082}
   timeout-conexion: 1s
   timeout-lectura: 1s
+  # SCRUM-46: límite de toda la llamada, incluida la búsqueda del nombre (DNS)
+  timeout-total: 1500ms
+
+# SCRUM-36 (RF-02): almacenamiento S3 de las capturas (MinIO)
+minio:
+  url: ${MINIO_URL:http://localhost:9000}
+  usuario: ${MINIO_USUARIO:minio}
+  clave: ${MINIO_CLAVE:minio12345}
+  bucket: ${MINIO_BUCKET:capturas}
 
 management:
   endpoints:
     web:
       exposure:
         include: health
+
+# SCRUM-33: con false todos los endpoints quedan abiertos (solo para pruebas)
+seguridad:
+  activa: ${SEGURIDAD_ACTIVA:true}

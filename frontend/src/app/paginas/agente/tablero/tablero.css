@@ -1,0 +1,119 @@
+.encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.reloj {
+  margin: 0.25rem 0 0;
+  color: #555555;
+  font-size: 0.92rem;
+}
+
+.btn-actualizar {
+  background: #1f3a5f;
+  color: #ffffff;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.btn-actualizar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.columna {
+  background: #ffffff;
+  border: 1px solid #dddddd;
+  border-top: 4px solid #1f3a5f;
+  border-radius: 6px;
+  padding: 1rem;
+}
+
+.columna.vencidos {
+  border-top-color: #c62828;
+}
+
+.columna.hoy {
+  border-top-color: #ef6c00;
+}
+
+.columna.semana {
+  border-top-color: #1565c0;
+}
+
+.columna header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.columna h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #1f3a5f;
+}
+
+.contador {
+  background: #f0f3f7;
+  color: #1f3a5f;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.tarjeta-item {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid #e5e8ec;
+  border-radius: 5px;
+  padding: 0.7rem 0.85rem;
+  margin-bottom: 0.65rem;
+  background: #fafafa;
+}
+
+.tarjeta-item:hover {
+  border-color: #1f3a5f;
+  background: #f4f7fb;
+}
+
+.titulo-item {
+  font-weight: 700;
+  color: #1f3a5f;
+}
+
+.tiempo {
+  margin: 0.25rem 0;
+  font-size: 0.92rem;
+}
+
+.tarjeta-item small {
+  color: #666666;
+}
+
+.alerta.error {
+  background: #ffebee;
+  border: 1px solid #ef9a9a;
+  color: #b71c1c;
+  padding: 0.75rem 1rem;
+  border-radius: 4px;
+}
+
+.vacio {
+  color: #666666;
+  font-size: 0.9rem;
+}

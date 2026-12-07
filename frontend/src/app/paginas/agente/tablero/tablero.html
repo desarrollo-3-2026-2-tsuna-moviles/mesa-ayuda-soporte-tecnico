@@ -1,0 +1,84 @@
+<div class="encabezado">
+  <div>
+    <h1>Tablero de vencimientos</h1>
+    @if (store.tablero(); as t) {
+      <p class="reloj">
+        Hora del servidor: <strong>{{ t.horaServidor | date: 'medium' }}</strong>
+        · {{ store.totalAlertasTablero() }} reporte(s) activos ({{ store.totalVencidos() }} vencidos)
+      </p>
+    }
+  </div>
+
+  <button
+    type="button"
+    class="btn-actualizar"
+    [disabled]="store.cargandoTablero()"
+    (click)="store.cargarTablero()"
+  >
+    {{ store.cargandoTablero() ? 'Actualizando...' : 'Actualizar' }}
+  </button>
+</div>
+
+@if (store.errorTablero(); as err) {
+  <p class="alerta error">{{ err }}</p>
+}
+
+@if (store.cargandoTablero() && !store.tablero()) {
+  <p class="vacio">Cargando tablero de vencimientos...</p>
+} @else if (store.tablero(); as tablero) {
+  <div class="columnas">
+    <section class="columna vencidos">
+      <header>
+        <h2>Vencidos</h2>
+        <span class="contador">{{ tablero.vencidos.length }}</span>
+      </header>
+      @if (tablero.vencidos.length === 0) {
+        <p class="vacio">Sin reportes vencidos.</p>
+      } @else {
+        @for (item of tablero.vencidos; track item.numeroTiquete) {
+          <a [routerLink]="['/agente/reportes', item.numeroTiquete]" class="tarjeta-item">
+            <div class="titulo-item">Reporte #{{ item.numeroTiquete }}</div>
+            <div class="tiempo">{{ item.tiempoRestante }}</div>
+            <small>Venció: {{ item.vencimiento | date: 'short' }}</small>
+          </a>
+        }
+      }
+    </section>
+
+    <section class="columna hoy">
+      <header>
+        <h2>Vence hoy</h2>
+        <span class="contador">{{ tablero.venceHoy.length }}</span>
+      </header>
+      @if (tablero.venceHoy.length === 0) {
+        <p class="vacio">Ningún reporte vence hoy.</p>
+      } @else {
+        @for (item of tablero.venceHoy; track item.numeroTiquete) {
+          <a [routerLink]="['/agente/reportes', item.numeroTiquete]" class="tarjeta-item">
+            <div class="titulo-item">Reporte #{{ item.numeroTiquete }}</div>
+            <div class="tiempo">Quedan {{ item.tiempoRestante }}</div>
+            <small>Vence: {{ item.vencimiento | date: 'short' }}</small>
+          </a>
+        }
+      }
+    </section>
+
+    <section class="columna semana">
+      <header>
+        <h2>Vence esta semana</h2>
+        <span class="contador">{{ tablero.venceEstaSemana.length }}</span>
+      </header>
+      @if (tablero.venceEstaSemana.length === 0) {
+        <p class="vacio">Ningún reporte vence esta semana.</p>
+      } @else {
+        @for (item of tablero.venceEstaSemana; track item.numeroTiquete) {
+          <a [routerLink]="['/agente/reportes', item.numeroTiquete]" class="tarjeta-item">
+            <div class="titulo-item">Reporte #{{ item.numeroTiquete }}</div>
+            <div class="tiempo">Quedan {{ item.tiempoRestante }}</div>
+            <small>Vence: {{ item.vencimiento | date: 'short' }}</small>
+          </a>
+        }
+      }
+    </section>
+  </div>
+}

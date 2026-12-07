@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ResumenService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">tiquetes-service</a> &gt; <a href="index.source.html" class="el_package">co.edu.univalle.tiquetes.service</a> &gt; <span class="el_source">ResumenService.java</span></div><h1>ResumenService.java</h1><pre class="source lang-java linenums">package co.edu.univalle.tiquetes.service;
+
+import co.edu.univalle.tiquetes.domain.Categoria;
+import co.edu.univalle.tiquetes.domain.EstadoTiquete;
+import co.edu.univalle.tiquetes.domain.Tiquete;
+import co.edu.univalle.tiquetes.dto.ResumenCategoriaResponse;
+import co.edu.univalle.tiquetes.repository.TiqueteRepository;
+import java.time.LocalDateTime;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** SCRUM-51 (RF-11 opcional): resumen de reportes por categoría, estado y vencidos. */
+@Service
+public class ResumenService {
+
+    private final TiqueteRepository repositorio;
+
+<span class="fc" id="L21">    public ResumenService(TiqueteRepository repositorio) {</span>
+<span class="fc" id="L22">        this.repositorio = repositorio;</span>
+<span class="fc" id="L23">    }</span>
+
+    @Transactional(readOnly = true)
+    public List&lt;ResumenCategoriaResponse&gt; resumenPorCategoria() {
+<span class="fc" id="L27">        return resumenPorCategoria(LocalDateTime.now());</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;ResumenCategoriaResponse&gt; resumenPorCategoria(LocalDateTime ahora) {
+<span class="fc" id="L32">        List&lt;Tiquete&gt; todos = repositorio.findAll();</span>
+<span class="fc" id="L33">        Map&lt;Categoria, Contadores&gt; conteos = new EnumMap&lt;&gt;(Categoria.class);</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        for (Categoria c : Categoria.values()) {</span>
+<span class="fc" id="L35">            conteos.put(c, new Contadores());</span>
+        }
+
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        for (Tiquete t : todos) {</span>
+<span class="fc" id="L39">            Contadores c = conteos.get(t.getCategoria());</span>
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">            if (c == null) continue;</span>
+<span class="pc bpc" id="L41" title="3 of 6 branches missed.">            switch (t.getEstado()) {</span>
+<span class="fc" id="L42">                case ABIERTO -&gt; c.abierto++;</span>
+<span class="fc" id="L43">                case ASIGNADO -&gt; c.asignado++;</span>
+<span class="nc" id="L44">                case EN_PROGRESO -&gt; c.enProgreso++;</span>
+<span class="fc" id="L45">                case RESUELTO -&gt; c.resuelto++;</span>
+<span class="nc" id="L46">                case CERRADO -&gt; c.cerrado++;</span>
+            }
+<span class="fc bfc" id="L48" title="All 2 branches covered.">            if (estaVencido(t, ahora)) {</span>
+<span class="fc" id="L49">                c.vencidos++;</span>
+            }
+<span class="fc" id="L51">        }</span>
+
+<span class="fc" id="L53">        return conteos.entrySet().stream()</span>
+<span class="fc" id="L54">                .map(entry -&gt; {</span>
+<span class="fc" id="L55">                    Contadores c = entry.getValue();</span>
+<span class="fc" id="L56">                    long total = c.abierto + c.asignado + c.enProgreso + c.resuelto + c.cerrado;</span>
+<span class="fc" id="L57">                    return new ResumenCategoriaResponse(</span>
+<span class="fc" id="L58">                            entry.getKey(),</span>
+                            c.abierto,
+                            c.asignado,
+                            c.enProgreso,
+                            c.resuelto,
+                            c.cerrado,
+                            c.vencidos,
+                            total);
+                })
+<span class="fc" id="L67">                .toList();</span>
+    }
+
+    private boolean estaVencido(Tiquete t, LocalDateTime ahora) {
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">        if (t.getVencimiento() == null) {</span>
+<span class="nc" id="L72">            return false;</span>
+        }
+<span class="pc bpc" id="L74" title="1 of 4 branches missed.">        if (t.getEstado() == EstadoTiquete.RESUELTO || t.getEstado() == EstadoTiquete.CERRADO) {</span>
+<span class="fc" id="L75">            return false;</span>
+        }
+<span class="fc" id="L77">        return t.getVencimiento().isBefore(ahora);</span>
+    }
+
+    private static class Contadores {
+        long abierto;
+        long asignado;
+        long enProgreso;
+        long resuelto;
+        long cerrado;
+        long vencidos;
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

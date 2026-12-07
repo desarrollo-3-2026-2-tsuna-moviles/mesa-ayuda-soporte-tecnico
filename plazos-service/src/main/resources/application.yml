@@ -13,9 +13,30 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+  # SCRUM-33: llaves públicas de Keycloak para validar la firma del token
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWK_URI:http://localhost:8080/realms/mesa-ayuda/protocol/openid-connect/certs}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+# SCRUM-38 (RF-06): consumo del evento TiqueteCambioDeEstado
+eventos:
+  exchange: tiquetes.eventos
+  routing-key-cambio-estado: tiquete.cambio-estado
+  cola-plazos: plazos.tiquetes.cambio-estado
 
 management:
   endpoints:
     web:
       exposure:
         include: health
+
+# SCRUM-33: con false todos los endpoints quedan abiertos (solo para pruebas)
+seguridad:
+  activa: ${SEGURIDAD_ACTIVA:true}

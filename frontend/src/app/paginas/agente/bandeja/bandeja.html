@@ -1,0 +1,173 @@
+<h1>Bandeja de reportes</h1>
+
+<section class="tarjeta filtros">
+  <form (ngSubmit)="aplicarFiltros()" class="barra-filtros">
+    <div class="campo">
+      <label for="f-estado">Estado</label>
+      <select id="f-estado" name="filtroEstado" [(ngModel)]="filtroEstado">
+        <option value="">Todos</option>
+        @for (e of estados; track e) {
+          <option [value]="e">{{ e }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="campo">
+      <label for="f-categoria">Categoría</label>
+      <select id="f-categoria" name="filtroCategoria" [(ngModel)]="filtroCategoria">
+        <option value="">Todas</option>
+        @for (c of categorias; track c) {
+          <option [value]="c">{{ c }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="campo">
+      <label for="f-prioridad">Prioridad</label>
+      <select id="f-prioridad" name="filtroPrioridad" [(ngModel)]="filtroPrioridad">
+        <option value="">Todas</option>
+        @for (p of prioridades; track p) {
+          <option [value]="p">{{ p }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="campo">
+      <label for="f-responsable">Responsable</label>
+      <input
+        id="f-responsable"
+        name="filtroResponsable"
+        type="text"
+        [(ngModel)]="filtroResponsable"
+        placeholder="Ej. agente1"
+      />
+    </div>
+
+    <div class="acciones-filtros">
+      <button type="submit" class="btn-primario">Filtrar</button>
+      <button
+        type="button"
+        class="btn-secundario"
+        [disabled]="!store.hayFiltrosActivos()"
+        (click)="limpiarFiltros()"
+      >
+        Limpiar
+      </button>
+    </div>
+  </form>
+</section>
+
+@if (mensajeAccion(); as msg) {
+  <p class="alerta exito">{{ msg }}</p>
+}
+@if (errorAccion(); as errAccion) {
+  <p class="alerta error">{{ errAccion }}</p>
+}
+@if (store.error(); as errLista) {
+  <p class="alerta error">{{ errLista }}</p>
+}
+
+<section class="tarjeta">
+  <div class="encabezado-lista">
+    <h2>Reportes ({{ store.totalElementos() }})</h2>
+    @if (store.pendientesDePlazo() > 0) {
+      <span class="aviso-pendientes">{{ store.pendientesDePlazo() }} con plazo pendiente</span>
+    }
+  </div>
+
+  @if (store.cargando()) {
+    <p class="vacio">Cargando bandeja...</p>
+  } @else if (!store.tieneReportes()) {
+    <p class="vacio">No hay reportes que coincidan con los filtros.</p>
+  } @else {
+    <div class="tabla-contenedor">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Título</th>
+            <th>Categoría</th>
+            <th>Prioridad</th>
+            <th>Estado</th>
+            <th>Vencimiento</th>
+            <th>Responsable</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of store.reportes(); track r.numero) {
+            <tr>
+              <td>#{{ r.numero }}</td>
+              <td>
+                <a [routerLink]="['/agente/reportes', r.numero]" class="enlace">{{ r.titulo }}</a>
+                <small class="solicitante">por {{ r.solicitante || 'anónimo' }}</small>
+              </td>
+              <td>{{ r.categoria }}</td>
+              <td>{{ r.prioridad }}</td>
+              <td><span class="badge">{{ r.estado }}</span></td>
+              <td>
+                @if (r.estadoPlazo === 'PENDIENTE' || !r.vencimiento) {
+                  <span class="plazo-pendiente">Pendiente</span>
+                } @else {
+                  {{ r.vencimiento | date: 'short' }}
+                }
+              </td>
+              <td>{{ r.responsable || 'Sin asignar' }}</td>
+              <td class="celda-acciones">
+                @if (r.estado !== 'CERRADO') {
+                  <div class="accion-linea">
+                    <select
+                      [name]="'agente-' + r.numero"
+                      [ngModel]="agentePara(r)"
+                      (ngModelChange)="agenteSeleccionado[r.numero] = $event"
+                      aria-label="Seleccionar agente"
+                    >
+                      @for (ag of agentesSugeridos; track ag) {
+                        <option [value]="ag">{{ ag }}</option>
+                      }
+                    </select>
+                    <button type="button" class="btn-mini" (click)="asignar(r)">Asignar</button>
+                  </div>
+                }
+                @for (sig of siguientesEstados(r.estado); track sig) {
+                  <button
+                    type="button"
+                    class="btn-estado"
+                    (click)="cambiarEstado(r, sig)"
+                  >
+                    Pasar a {{ sig }}
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (store.totalPaginas() > 1) {
+      <div class="paginacion">
+        <button
+          type="button"
+          class="btn-secundario"
+          [disabled]="store.paginaActual() === 0"
+          (click)="store.cambiarPagina(store.paginaActual() - 1)"
+        >
+          Anterior
+        </button>
+        <span>
+          Página {{ store.paginaActual() + 1 }} de {{ store.totalPaginas() }}
+          ({{ store.totalElementos() }} reportes)
+        </span>
+        <button
+          type="button"
+          class="btn-secundario"
+          [disabled]="store.paginaActual() + 1 >= store.totalPaginas()"
+          (click)="store.cambiarPagina(store.paginaActual() + 1)"
+        >
+          Siguiente
+        </button>
+      </div>
+    }
+  }
+</section>

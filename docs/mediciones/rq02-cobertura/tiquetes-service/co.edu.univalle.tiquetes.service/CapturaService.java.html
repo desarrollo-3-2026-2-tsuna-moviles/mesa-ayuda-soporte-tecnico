@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CapturaService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">tiquetes-service</a> &gt; <a href="index.source.html" class="el_package">co.edu.univalle.tiquetes.service</a> &gt; <span class="el_source">CapturaService.java</span></div><h1>CapturaService.java</h1><pre class="source lang-java linenums">package co.edu.univalle.tiquetes.service;
+
+import co.edu.univalle.tiquetes.almacen.AlmacenCapturas;
+import co.edu.univalle.tiquetes.domain.Captura;
+import co.edu.univalle.tiquetes.domain.Tiquete;
+import co.edu.univalle.tiquetes.dto.CapturaResponse;
+import co.edu.univalle.tiquetes.exception.AccesoDenegadoException;
+import co.edu.univalle.tiquetes.exception.CapturaInvalidaException;
+import co.edu.univalle.tiquetes.exception.LimiteDeCapturasException;
+import co.edu.univalle.tiquetes.exception.RecursoNoEncontradoException;
+import co.edu.univalle.tiquetes.repository.CapturaRepository;
+import co.edu.univalle.tiquetes.repository.TiqueteRepository;
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+
+/**
+ * SCRUM-36 (RF-02): hasta tres capturas por reporte.
+ * El archivo va a MinIO y en la base de datos queda solo la clave.
+ */
+@Service
+public class CapturaService {
+
+    public static final int MAXIMO_POR_REPORTE = 3;
+
+<span class="fc" id="L31">    private static final List&lt;String&gt; TIPOS_PERMITIDOS =</span>
+<span class="fc" id="L32">            List.of(&quot;image/png&quot;, &quot;image/jpeg&quot;, &quot;image/gif&quot;, &quot;image/webp&quot;);</span>
+
+    private final TiqueteRepository tiqueteRepository;
+    private final CapturaRepository capturaRepository;
+    private final AlmacenCapturas almacen;
+
+    public CapturaService(TiqueteRepository tiqueteRepository, CapturaRepository capturaRepository,
+<span class="fc" id="L39">            AlmacenCapturas almacen) {</span>
+<span class="fc" id="L40">        this.tiqueteRepository = tiqueteRepository;</span>
+<span class="fc" id="L41">        this.capturaRepository = capturaRepository;</span>
+<span class="fc" id="L42">        this.almacen = almacen;</span>
+<span class="fc" id="L43">    }</span>
+
+    /** Adjunta una captura. soloDe: nombre del solicitante, o null si es agente. */
+    @Transactional
+    public CapturaResponse adjuntar(Long numero, MultipartFile archivo, String soloDe) {
+<span class="fc" id="L48">        Tiquete tiquete = buscarTiquete(numero, soloDe);</span>
+
+<span class="pc bpc" id="L50" title="2 of 4 branches missed.">        if (archivo == null || archivo.isEmpty()) {</span>
+<span class="nc" id="L51">            throw new CapturaInvalidaException(&quot;Debe enviar un archivo&quot;);</span>
+        }
+<span class="fc" id="L53">        String tipo = archivo.getContentType();</span>
+<span class="pc bpc" id="L54" title="1 of 4 branches missed.">        if (tipo == null || !TIPOS_PERMITIDOS.contains(tipo)) {</span>
+<span class="fc" id="L55">            throw new CapturaInvalidaException(&quot;Solo se permiten imágenes PNG, JPG, GIF o WEBP&quot;);</span>
+        }
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (capturaRepository.countByTiqueteId(numero) &gt;= MAXIMO_POR_REPORTE) {</span>
+<span class="fc" id="L58">            throw new LimiteDeCapturasException(</span>
+                    &quot;El reporte &quot; + numero + &quot; ya tiene &quot; + MAXIMO_POR_REPORTE + &quot; capturas&quot;);
+        }
+
+<span class="fc" id="L62">        String clave = &quot;tiquete-&quot; + numero + &quot;/&quot; + UUID.randomUUID() + extension(tipo);</span>
+<span class="fc" id="L63">        almacen.guardar(clave, leerBytes(archivo), tipo);</span>
+
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">        String nombre = archivo.getOriginalFilename() == null ? &quot;captura&quot; : archivo.getOriginalFilename();</span>
+<span class="fc" id="L66">        Captura captura = new Captura(tiquete, clave, nombre, tipo, archivo.getSize(), LocalDateTime.now());</span>
+<span class="fc" id="L67">        return CapturaResponse.desde(capturaRepository.save(captura));</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;CapturaResponse&gt; listar(Long numero, String soloDe) {
+<span class="fc" id="L72">        buscarTiquete(numero, soloDe);</span>
+<span class="fc" id="L73">        List&lt;CapturaResponse&gt; respuesta = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        for (Captura captura : capturaRepository.findByTiqueteIdOrderByIdAsc(numero)) {</span>
+<span class="fc" id="L75">            respuesta.add(CapturaResponse.desde(captura));</span>
+<span class="fc" id="L76">        }</span>
+<span class="fc" id="L77">        return respuesta;</span>
+    }
+
+    /** Datos de la captura para la descarga (el archivo se lee aparte con leerArchivo). */
+    @Transactional(readOnly = true)
+    public Captura buscarCaptura(Long numero, Long idCaptura, String soloDe) {
+<span class="fc" id="L83">        buscarTiquete(numero, soloDe);</span>
+<span class="fc" id="L84">        return capturaRepository.findByIdAndTiqueteId(idCaptura, numero)</span>
+<span class="fc" id="L85">                .orElseThrow(() -&gt; new RecursoNoEncontradoException(</span>
+                        &quot;El reporte &quot; + numero + &quot; no tiene la captura &quot; + idCaptura));
+    }
+
+    public byte[] leerArchivo(Captura captura) {
+<span class="fc" id="L90">        return almacen.leer(captura.getClave());</span>
+    }
+
+    private Tiquete buscarTiquete(Long numero, String soloDe) {
+<span class="fc" id="L94">        Tiquete tiquete = tiqueteRepository.findById(numero)</span>
+<span class="fc" id="L95">                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;No existe el reporte &quot; + numero));</span>
+        // SCRUM-34: el solicitante solo trabaja con sus propios reportes
+<span class="pc bpc" id="L97" title="3 of 4 branches missed.">        if (soloDe != null &amp;&amp; !soloDe.equals(tiquete.getSolicitante())) {</span>
+<span class="nc" id="L98">            throw new AccesoDenegadoException(&quot;El reporte &quot; + numero + &quot; no es tuyo&quot;);</span>
+        }
+<span class="fc" id="L100">        return tiquete;</span>
+    }
+
+    private byte[] leerBytes(MultipartFile archivo) {
+        try {
+<span class="fc" id="L105">            return archivo.getBytes();</span>
+<span class="nc" id="L106">        } catch (IOException ex) {</span>
+<span class="nc" id="L107">            throw new CapturaInvalidaException(&quot;No se pudo leer el archivo&quot;);</span>
+        }
+    }
+
+    private String extension(String tipo) {
+<span class="pc bpc" id="L112" title="1 of 2 branches missed.">        if (tipo.equals(&quot;image/png&quot;)) {</span>
+<span class="fc" id="L113">            return &quot;.png&quot;;</span>
+        }
+<span class="nc bnc" id="L115" title="All 2 branches missed.">        if (tipo.equals(&quot;image/jpeg&quot;)) {</span>
+<span class="nc" id="L116">            return &quot;.jpg&quot;;</span>
+        }
+<span class="nc bnc" id="L118" title="All 2 branches missed.">        if (tipo.equals(&quot;image/gif&quot;)) {</span>
+<span class="nc" id="L119">            return &quot;.gif&quot;;</span>
+        }
+<span class="nc" id="L121">        return &quot;.webp&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
