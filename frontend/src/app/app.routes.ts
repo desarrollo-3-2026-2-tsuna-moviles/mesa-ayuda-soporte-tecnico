@@ -3,6 +3,7 @@ import { Inicio } from './paginas/inicio/inicio';
 import { MisReportes } from './paginas/solicitante/mis-reportes/mis-reportes';
 import { Bandeja } from './paginas/agente/bandeja/bandeja';
 import { Tablero } from './paginas/agente/tablero/tablero';
+import { Compromisos } from './paginas/agente/compromisos/compromisos';
 import { NoEncontrada } from './paginas/no-encontrada/no-encontrada';
 import { SinPermiso } from './paginas/sin-permiso/sin-permiso';
 import { DetalleReporte } from './paginas/detalle-reporte/detalle-reporte';
@@ -35,6 +36,7 @@ export const routes: Routes = [
       { path: '', redirectTo: 'bandeja', pathMatch: 'full' },
       { path: 'bandeja', component: Bandeja, title: 'Bandeja de reportes' },
       { path: 'tablero', component: Tablero, title: 'Tablero de vencimientos' },
+      { path: 'compromisos', component: Compromisos, title: 'Tabla de compromisos' },
       // SCRUM-44: expediente de cualquier reporte
       { path: 'reportes/:numero', component: DetalleReporte, title: 'Detalle del reporte' },
     ],
