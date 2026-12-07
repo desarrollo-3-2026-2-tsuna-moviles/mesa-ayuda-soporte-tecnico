@@ -1,0 +1,17 @@
+name: Keep Render Services Warm
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: Ping Render health endpoints
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping tiquetes-service
+        run: curl -fsS --max-time 60 https://mesa-ayuda-tiquetes.onrender.com/actuator/health || true
+
+      - name: Ping plazos-service
+        run: curl -fsS --max-time 60 https://mesa-ayuda-plazos.onrender.com/actuator/health || true
