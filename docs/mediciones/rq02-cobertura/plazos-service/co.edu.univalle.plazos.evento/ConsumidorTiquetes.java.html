@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConsumidorTiquetes.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">plazos-service</a> &gt; <a href="index.source.html" class="el_package">co.edu.univalle.plazos.evento</a> &gt; <span class="el_source">ConsumidorTiquetes.java</span></div><h1>ConsumidorTiquetes.java</h1><pre class="source lang-java linenums">package co.edu.univalle.plazos.evento;
+
+import co.edu.univalle.plazos.dto.RegistrarEntradaRequest;
+import co.edu.univalle.plazos.service.TableroService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.stereotype.Component;
+
+/**
+ * SCRUM-38 (RF-06): consumidor del evento TiqueteCambioDeEstado.
+ * Mantiene actualizado el tablero de vencimientos en tiempo real sin intervención manual.
+ */
+@Component
+public class ConsumidorTiquetes {
+
+<span class="fc" id="L17">    private static final Logger log = LoggerFactory.getLogger(ConsumidorTiquetes.class);</span>
+
+    private final TableroService tableroService;
+
+<span class="fc" id="L21">    public ConsumidorTiquetes(TableroService tableroService) {</span>
+<span class="fc" id="L22">        this.tableroService = tableroService;</span>
+<span class="fc" id="L23">    }</span>
+
+    @RabbitListener(queues = &quot;${eventos.cola-plazos:plazos.tiquetes.cambio-estado}&quot;)
+    public void alCambiarEstado(TiqueteCambioDeEstado evento) {
+<span class="pc bpc" id="L27" title="3 of 6 branches missed.">        if (evento == null || evento.tiqueteId() == null || evento.estadoNuevo() == null) {</span>
+<span class="nc" id="L28">            log.warn(&quot;Evento TiqueteCambioDeEstado inválido ignorado: {}&quot;, evento);</span>
+<span class="nc" id="L29">            return;</span>
+        }
+
+<span class="fc" id="L32">        String estadoNuevo = evento.estadoNuevo().trim().toUpperCase();</span>
+
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (evento.vencimiento() == null) {</span>
+<span class="pc bpc" id="L35" title="2 of 4 branches missed.">            if (&quot;RESUELTO&quot;.equals(estadoNuevo) || &quot;CERRADO&quot;.equals(estadoNuevo)) {</span>
+<span class="fc" id="L36">                tableroService.actualizarEstadoSiExiste(evento.tiqueteId(), estadoNuevo);</span>
+            } else {
+<span class="nc" id="L38">                log.debug(&quot;Evento para tiquete {} sin vencimiento aún (estado {}); se omite en tablero&quot;,</span>
+<span class="nc" id="L39">                        evento.tiqueteId(), estadoNuevo);</span>
+            }
+<span class="fc" id="L41">            return;</span>
+        }
+
+<span class="fc" id="L44">        tableroService.registrar(</span>
+<span class="fc" id="L45">                evento.tiqueteId(),</span>
+<span class="fc" id="L46">                new RegistrarEntradaRequest(evento.vencimiento(), estadoNuevo));</span>
+<span class="fc" id="L47">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TiqueteService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">tiquetes-service</a> &gt; <a href="index.source.html" class="el_package">co.edu.univalle.tiquetes.service</a> &gt; <span class="el_source">TiqueteService.java</span></div><h1>TiqueteService.java</h1><pre class="source lang-java linenums">package co.edu.univalle.tiquetes.service;
+
+import co.edu.univalle.tiquetes.client.CompromisoDto;
+import co.edu.univalle.tiquetes.client.PlazosClient;
+import co.edu.univalle.tiquetes.domain.CalculadoraVencimiento;
+import co.edu.univalle.tiquetes.domain.Categoria;
+import co.edu.univalle.tiquetes.domain.EstadoPlazo;
+import co.edu.univalle.tiquetes.domain.EstadoTiquete;
+import co.edu.univalle.tiquetes.domain.Prioridad;
+import co.edu.univalle.tiquetes.domain.Tiquete;
+import co.edu.univalle.tiquetes.dto.CrearTiqueteRequest;
+import co.edu.univalle.tiquetes.dto.TiqueteResponse;
+import co.edu.univalle.tiquetes.evento.PublicadorEventos;
+import co.edu.univalle.tiquetes.exception.AccesoDenegadoException;
+import co.edu.univalle.tiquetes.exception.PlazosNoDisponibleException;
+import co.edu.univalle.tiquetes.exception.RecursoNoEncontradoException;
+import co.edu.univalle.tiquetes.repository.TiqueteRepository;
+import co.edu.univalle.tiquetes.repository.TiqueteSpecifications;
+import java.time.LocalDateTime;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+
+@Service
+public class TiqueteService {
+
+<span class="fc" id="L32">    private static final Logger log = LoggerFactory.getLogger(TiqueteService.class);</span>
+
+    private final TiqueteRepository repositorio;
+    private final PlazosClient plazosClient;
+    private final PublicadorEventos publicadorEventos;
+<span class="fc" id="L37">    private final CalculadoraVencimiento calculadora = new CalculadoraVencimiento();</span>
+
+    public TiqueteService(TiqueteRepository repositorio, PlazosClient plazosClient) {
+<span class="fc" id="L40">        this(repositorio, plazosClient, null);</span>
+<span class="fc" id="L41">    }</span>
+
+    @Autowired
+    public TiqueteService(
+            TiqueteRepository repositorio,
+            PlazosClient plazosClient,
+<span class="fc" id="L47">            PublicadorEventos publicadorEventos) {</span>
+<span class="fc" id="L48">        this.repositorio = repositorio;</span>
+<span class="fc" id="L49">        this.plazosClient = plazosClient;</span>
+<span class="fc" id="L50">        this.publicadorEventos = publicadorEventos;</span>
+<span class="fc" id="L51">    }</span>
+
+    /**
+     * RF-01: el sistema asigna número (id), fecha de creación y estado inicial.
+     * RF-03: pide a plazos-service las horas de respuesta y guarda el vencimiento.
+     * RQ-01: si plazos-service no responde, el reporte se guarda igual con plazo PENDIENTE.
+     */
+    public TiqueteResponse crear(CrearTiqueteRequest datos) {
+<span class="fc" id="L59">        return crear(datos, null);</span>
+    }
+
+    /** SCRUM-34: igual que crear(datos), pero guarda quién registró el reporte. */
+    public TiqueteResponse crear(CrearTiqueteRequest datos, String solicitante) {
+<span class="fc" id="L64">        Tiquete tiquete = new Tiquete();</span>
+<span class="fc" id="L65">        tiquete.setSolicitante(solicitante);</span>
+<span class="fc" id="L66">        tiquete.setTitulo(datos.titulo().trim());</span>
+<span class="fc" id="L67">        tiquete.setDescripcion(datos.descripcion().trim());</span>
+<span class="fc" id="L68">        tiquete.setCategoria(datos.categoria());</span>
+<span class="fc" id="L69">        tiquete.setPrioridad(datos.prioridad());</span>
+<span class="fc" id="L70">        tiquete.setEstado(EstadoTiquete.ABIERTO);</span>
+<span class="fc" id="L71">        tiquete.setFechaCreacion(LocalDateTime.now());</span>
+<span class="fc" id="L72">        tiquete.setEstadoPlazo(EstadoPlazo.PENDIENTE);</span>
+
+        try {
+<span class="fc" id="L75">            completarPlazo(tiquete);</span>
+<span class="fc" id="L76">        } catch (PlazosNoDisponibleException ex) {</span>
+<span class="fc" id="L77">            log.warn(&quot;Reporte guardado con plazo pendiente: {}&quot;, ex.getMessage());</span>
+<span class="fc" id="L78">        }</span>
+
+<span class="fc" id="L80">        Tiquete guardado = repositorio.save(tiquete);</span>
+<span class="pc bpc" id="L81" title="1 of 4 branches missed.">        if (publicadorEventos != null &amp;&amp; guardado.getVencimiento() != null) {</span>
+<span class="nc" id="L82">            publicadorEventos.publicarCambioDeEstado(guardado, null);</span>
+        }
+<span class="fc" id="L84">        return TiqueteResponse.desde(guardado);</span>
+    }
+
+    /**
+     * RQ-01: recorre los reportes con plazo PENDIENTE y les calcula el vencimiento.
+     * Si plazos-service sigue caído se detiene en el primero (no tiene sentido
+     * esperar el timeout por cada reporte) y lo intenta en la siguiente vuelta.
+     *
+     * @return cuántos reportes quedaron con plazo CALCULADO en esta vuelta
+     */
+    public int reintentarPendientes() {
+<span class="fc" id="L95">        List&lt;Tiquete&gt; pendientes = repositorio.findByEstadoPlazoOrderByIdAsc(EstadoPlazo.PENDIENTE);</span>
+<span class="fc" id="L96">        int completados = 0;</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        for (Tiquete tiquete : pendientes) {</span>
+            try {
+<span class="fc" id="L99">                completarPlazo(tiquete);</span>
+<span class="fc" id="L100">                Tiquete actualizado = repositorio.save(tiquete);</span>
+<span class="pc bpc" id="L101" title="3 of 4 branches missed.">                if (publicadorEventos != null &amp;&amp; actualizado.getVencimiento() != null) {</span>
+<span class="nc" id="L102">                    publicadorEventos.publicarCambioDeEstado(actualizado, actualizado.getEstado());</span>
+                }
+<span class="fc" id="L104">                completados++;</span>
+<span class="fc" id="L105">            } catch (PlazosNoDisponibleException ex) {</span>
+<span class="fc" id="L106">                log.info(&quot;plazos-service sigue sin responder; quedan {} reportes pendientes&quot;,</span>
+<span class="fc" id="L107">                        pendientes.size() - completados);</span>
+<span class="fc" id="L108">                break;</span>
+<span class="fc" id="L109">            }</span>
+<span class="fc" id="L110">        }</span>
+<span class="fc" id="L111">        return completados;</span>
+    }
+
+    /** Pide el compromiso a plazos-service y deja el plazo CALCULADO. */
+    private void completarPlazo(Tiquete tiquete) {
+<span class="fc" id="L116">        CompromisoDto compromiso = plazosClient.obtenerCompromiso(</span>
+<span class="fc" id="L117">                tiquete.getCategoria().name(),</span>
+<span class="fc" id="L118">                tiquete.getPrioridad().name());</span>
+<span class="fc" id="L119">        tiquete.setVencimiento(</span>
+<span class="fc" id="L120">                calculadora.calcularVencimiento(tiquete.getFechaCreacion(), compromiso.horasRespuesta()));</span>
+<span class="fc" id="L121">        tiquete.setEstadoPlazo(EstadoPlazo.CALCULADO);</span>
+<span class="fc" id="L122">    }</span>
+
+    public TiqueteResponse buscarPorNumero(Long numero) {
+<span class="nc" id="L125">        return buscarPorNumero(numero, null);</span>
+    }
+
+    /**
+     * SCRUM-34: si soloDe no es null (solicitante), el reporte tiene que ser suyo.
+     */
+    public TiqueteResponse buscarPorNumero(Long numero, String soloDe) {
+<span class="fc" id="L132">        Tiquete tiquete = repositorio.findById(numero)</span>
+<span class="fc" id="L133">                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;No existe el reporte &quot; + numero));</span>
+<span class="pc bpc" id="L134" title="1 of 4 branches missed.">        if (soloDe != null &amp;&amp; !soloDe.equals(tiquete.getSolicitante())) {</span>
+<span class="fc" id="L135">            throw new AccesoDenegadoException(&quot;El reporte &quot; + numero + &quot; no es tuyo&quot;);</span>
+        }
+<span class="fc" id="L137">        return TiqueteResponse.desde(tiquete);</span>
+    }
+
+    public Page&lt;TiqueteResponse&gt; listar(
+            EstadoTiquete estado,
+            Categoria categoria,
+            Prioridad prioridad,
+            String responsable,
+            Pageable pageable) {
+<span class="nc" id="L146">        return listar(estado, categoria, prioridad, responsable, null, pageable);</span>
+    }
+
+    /** SCRUM-34: si soloDe no es null (solicitante), solo se listan sus reportes. */
+    public Page&lt;TiqueteResponse&gt; listar(
+            EstadoTiquete estado,
+            Categoria categoria,
+            Prioridad prioridad,
+            String responsable,
+            String soloDe,
+            Pageable pageable) {
+<span class="fc" id="L157">        Specification&lt;Tiquete&gt; filtro = TiqueteSpecifications.conFiltros(</span>
+                estado, categoria, prioridad, responsable, soloDe);
+<span class="fc" id="L159">        return repositorio.findAll(filtro, pageable).map(TiqueteResponse::desde);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

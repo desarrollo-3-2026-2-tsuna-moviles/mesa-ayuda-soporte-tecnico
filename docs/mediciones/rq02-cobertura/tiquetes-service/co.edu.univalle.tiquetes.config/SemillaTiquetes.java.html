@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SemillaTiquetes.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">tiquetes-service</a> &gt; <a href="index.source.html" class="el_package">co.edu.univalle.tiquetes.config</a> &gt; <span class="el_source">SemillaTiquetes.java</span></div><h1>SemillaTiquetes.java</h1><pre class="source lang-java linenums">package co.edu.univalle.tiquetes.config;
+
+import co.edu.univalle.tiquetes.domain.Categoria;
+import co.edu.univalle.tiquetes.domain.EstadoPlazo;
+import co.edu.univalle.tiquetes.domain.EstadoTiquete;
+import co.edu.univalle.tiquetes.domain.Prioridad;
+import co.edu.univalle.tiquetes.domain.Tiquete;
+import co.edu.univalle.tiquetes.repository.TiqueteRepository;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.stereotype.Component;
+
+/**
+ * SCRUM-27: carga 150 reportes de prueba para verificar la bandeja paginada (RF-04).
+ *
+ * Solo se ejecuta si semilla.activa=true (en Docker: variable SEMILLA_ACTIVA=true)
+ * y solo si la tabla está vacía, para no duplicar datos.
+ *
+ * Los datos son fijos (no aleatorios): cada combinación de categoría, prioridad y
+ * estado aparece siempre la misma cantidad de veces, así el filtro se puede comprobar.
+ */
+@Component
+@ConditionalOnProperty(name = &quot;semilla.activa&quot;, havingValue = &quot;true&quot;)
+public class SemillaTiquetes implements CommandLineRunner {
+
+    public static final int TOTAL = 150;
+
+<span class="fc" id="L33">    private static final Logger log = LoggerFactory.getLogger(SemillaTiquetes.class);</span>
+
+    private final TiqueteRepository repositorio;
+
+<span class="fc" id="L37">    public SemillaTiquetes(TiqueteRepository repositorio) {</span>
+<span class="fc" id="L38">        this.repositorio = repositorio;</span>
+<span class="fc" id="L39">    }</span>
+
+    @Override
+    public void run(String... args) {
+<span class="pc bpc" id="L43" title="1 of 2 branches missed.">        if (repositorio.count() &gt; 0) {</span>
+<span class="nc" id="L44">            log.info(&quot;Semilla omitida: ya hay {} reportes&quot;, repositorio.count());</span>
+<span class="nc" id="L45">            return;</span>
+        }
+
+<span class="fc" id="L48">        Categoria[] categorias = Categoria.values();      // 5</span>
+<span class="fc" id="L49">        Prioridad[] prioridades = Prioridad.values();     // 4</span>
+<span class="fc" id="L50">        EstadoTiquete[] estados = EstadoTiquete.values(); // 5</span>
+<span class="fc" id="L51">        LocalDateTime ahora = LocalDateTime.now();</span>
+
+<span class="fc" id="L53">        List&lt;Tiquete&gt; lista = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L54" title="All 2 branches covered.">        for (int i = 0; i &lt; TOTAL; i++) {</span>
+<span class="fc" id="L55">            Categoria categoria = categorias[i % categorias.length];</span>
+<span class="fc" id="L56">            Prioridad prioridad = prioridades[i % prioridades.length];</span>
+<span class="fc" id="L57">            EstadoTiquete estado = estados[(i / categorias.length) % estados.length];</span>
+
+<span class="fc" id="L59">            Tiquete t = new Tiquete();</span>
+<span class="fc" id="L60">            t.setTitulo(&quot;Reporte de prueba &quot; + (i + 1));</span>
+<span class="fc" id="L61">            t.setDescripcion(&quot;Reporte generado por la semilla (&quot; + categoria + &quot;, &quot; + prioridad + &quot;)&quot;);</span>
+<span class="fc" id="L62">            t.setCategoria(categoria);</span>
+<span class="fc" id="L63">            t.setPrioridad(prioridad);</span>
+<span class="fc" id="L64">            t.setEstado(estado);</span>
+            // SCRUM-34: los reportes de la semilla quedan a nombre de los solicitantes de prueba
+<span class="fc bfc" id="L66" title="All 2 branches covered.">            t.setSolicitante(i % 2 == 0 ? &quot;solicitante1&quot; : &quot;solicitante2&quot;);</span>
+            // Fechas repartidas hacia atrás: unos vencidos, otros por vencer
+<span class="fc" id="L68">            t.setFechaCreacion(ahora.minusHours(i));</span>
+<span class="fc" id="L69">            t.setVencimiento(t.getFechaCreacion().plusHours(horasPorPrioridad(prioridad)));</span>
+<span class="fc" id="L70">            t.setEstadoPlazo(EstadoPlazo.CALCULADO);</span>
+<span class="fc" id="L71">            lista.add(t);</span>
+        }
+
+<span class="fc" id="L74">        repositorio.saveAll(lista);</span>
+<span class="fc" id="L75">        log.info(&quot;Semilla cargada: {} reportes de prueba&quot;, TOTAL);</span>
+<span class="fc" id="L76">    }</span>
+
+    /** Horas de respuesta aproximadas de la tabla de compromisos, solo para datos de prueba. */
+    private int horasPorPrioridad(Prioridad prioridad) {
+<span class="fc bfc" id="L80" title="All 4 branches covered.">        switch (prioridad) {</span>
+            case CRITICA:
+<span class="fc" id="L82">                return 4;</span>
+            case ALTA:
+<span class="fc" id="L84">                return 8;</span>
+            case MEDIA:
+<span class="fc" id="L86">                return 24;</span>
+            default:
+<span class="fc" id="L88">                return 72;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
