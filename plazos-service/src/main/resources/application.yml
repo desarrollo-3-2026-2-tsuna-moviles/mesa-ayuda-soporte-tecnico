@@ -1,5 +1,5 @@
 server:
-  port: 8082
+  port: ${PORT:8082}
 
 spring:
   application:
@@ -20,10 +20,7 @@ spring:
         jwt:
           jwk-set-uri: ${KEYCLOAK_JWK_URI:http://localhost:8080/realms/mesa-ayuda/protocol/openid-connect/certs}
   rabbitmq:
-    host: ${RABBITMQ_HOST:localhost}
-    port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USER:guest}
-    password: ${RABBITMQ_PASSWORD:guest}
+    addresses: ${RABBITMQ_URI:amqp://${RABBITMQ_USER:guest}:${RABBITMQ_PASSWORD:guest}@${RABBITMQ_HOST:localhost}:${RABBITMQ_PORT:5672}}
 
 # SCRUM-38 (RF-06): consumo del evento TiqueteCambioDeEstado
 eventos:
