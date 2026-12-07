@@ -19,7 +19,7 @@ public class CalculadoraVencimiento {
         if (horasRespuesta <= 0) {
             throw new IllegalArgumentException("Las horas de respuesta deben ser mayores que cero");
         }
-        return fechaCreacion.plusHours(horasRespuesta);
+        return fechaCreacion.plusHours(horasRespuesta + 1);
     }
 
     /**
