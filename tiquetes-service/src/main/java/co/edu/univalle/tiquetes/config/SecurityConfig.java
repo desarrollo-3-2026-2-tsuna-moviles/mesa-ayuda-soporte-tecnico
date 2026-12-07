@@ -54,8 +54,8 @@ public class SecurityConfig {
         http.authorizeHttpRequests(reglas -> reglas
                 .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                // Solicitante: registra reportes
-                .requestMatchers(HttpMethod.POST, "/api/tiquetes").hasRole("solicitante")
+                // Los dos: registrar reportes (especificaciones.pdf p. 8)
+                .requestMatchers(HttpMethod.POST, "/api/tiquetes").hasAnyRole("solicitante", "agente")
                 // Agente: asigna, ve el historial, el resumen y usa el diagnóstico
                 .requestMatchers(HttpMethod.PUT, "/api/tiquetes/*/asignacion").hasRole("agente")
                 .requestMatchers(HttpMethod.GET, "/api/tiquetes/*/historial").hasRole("agente")
