@@ -162,7 +162,7 @@ export class DetalleReporte implements OnInit {
 
   private mensajeDeError(estado: number): string {
     if (estado === 403) {
-      return 'No tienes permiso para ver este reporte.';
+      return 'No tienes permiso para acceder a este recurso.';
     }
     if (estado === 404) {
       return 'El reporte no existe.';

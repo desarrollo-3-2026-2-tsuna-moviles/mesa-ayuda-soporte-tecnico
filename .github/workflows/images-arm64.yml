@@ -56,3 +56,29 @@ jobs:
           tags: |
             ghcr.io/${{ steps.owner.outputs.value }}/${{ matrix.imagen }}:${{ github.sha }}
             ghcr.io/${{ steps.owner.outputs.value }}/${{ matrix.imagen }}:latest
+
+  deploy-tablet:
+    name: Trigger tablet deploy
+    needs: [image]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch TB-7304X-platform deploy workflow
+        env:
+          TB_DEPLOY_TOKEN: ${{ secrets.TB_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$TB_DEPLOY_TOKEN" ]; then
+            echo "TB_DEPLOY_TOKEN secret not configured; skipping automatic tablet deploy."
+            exit 0
+          fi
+          status=$(curl -sS -o /tmp/resp.txt -w "%{http_code}" -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $TB_DEPLOY_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            https://api.github.com/repos/TsunaHalo2001/TB-7304X-platform/actions/workflows/deploy.yaml/dispatches \
+            -d '{"ref":"main"}')
+          if [ "$status" -ge 400 ]; then
+            cat /tmp/resp.txt
+            exit 1
+          fi
+          echo "Triggered TB-7304X-platform deploy (HTTP $status)."
