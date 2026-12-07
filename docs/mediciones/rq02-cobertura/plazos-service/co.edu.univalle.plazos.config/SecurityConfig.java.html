@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SecurityConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">plazos-service</a> &gt; <a href="index.source.html" class="el_package">co.edu.univalle.plazos.config</a> &gt; <span class="el_source">SecurityConfig.java</span></div><h1>SecurityConfig.java</h1><pre class="source lang-java linenums">package co.edu.univalle.plazos.config;
+
+import co.edu.univalle.plazos.auditoria.RechazoNoAutenticado;
+import co.edu.univalle.plazos.auditoria.RechazoSinPermiso;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+/**
+ * SCRUM-33: plazos-service como resource server.
+ * Toda petición a /api/** debe traer un token válido emitido por Keycloak
+ * (Authorization: Bearer ...), menos GET /api/compromisos: esa la llama
+ * tiquetes-service sin usuario (cola de reintento, RQ-01).
+ * SCRUM-34: tablero y edición de compromisos solo para el agente.
+ */
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    /** En las pruebas de controladores vale false (ver test/resources/application.yml). */
+    @Value(&quot;${seguridad.activa:true}&quot;)
+    private boolean seguridadActiva;
+
+    // SCRUM-35: registran cada petición rechazada (401 y 403)
+    private final RechazoNoAutenticado rechazoNoAutenticado;
+    private final RechazoSinPermiso rechazoSinPermiso;
+
+<span class="fc" id="L38">    public SecurityConfig(RechazoNoAutenticado rechazoNoAutenticado, RechazoSinPermiso rechazoSinPermiso) {</span>
+<span class="fc" id="L39">        this.rechazoNoAutenticado = rechazoNoAutenticado;</span>
+<span class="fc" id="L40">        this.rechazoSinPermiso = rechazoSinPermiso;</span>
+<span class="fc" id="L41">    }</span>
+
+    @Bean
+    public SecurityFilterChain filtros(HttpSecurity http) throws Exception {
+        // API sin sesión ni formularios: no hace falta CSRF
+<span class="fc" id="L46">        http.csrf(csrf -&gt; csrf.disable());</span>
+<span class="fc" id="L47">        http.cors(cors -&gt; { });</span>
+<span class="fc" id="L48">        http.sessionManagement(sesion -&gt; sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS));</span>
+
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        if (!seguridadActiva) {</span>
+<span class="fc" id="L51">            http.authorizeHttpRequests(reglas -&gt; reglas.anyRequest().permitAll());</span>
+<span class="fc" id="L52">            return http.build();</span>
+        }
+
+<span class="fc" id="L55">        http.authorizeHttpRequests(reglas -&gt; reglas</span>
+<span class="fc" id="L56">                .requestMatchers(&quot;/actuator/health&quot;).permitAll()</span>
+<span class="fc" id="L57">                .requestMatchers(HttpMethod.GET, &quot;/api/compromisos&quot;).permitAll()</span>
+<span class="fc" id="L58">                .requestMatchers(HttpMethod.OPTIONS, &quot;/**&quot;).permitAll()</span>
+                // SCRUM-34: solo el agente abre el tablero y edita compromisos
+<span class="fc" id="L60">                .requestMatchers(&quot;/api/tablero/**&quot;, &quot;/api/tablero&quot;).hasRole(&quot;agente&quot;)</span>
+<span class="fc" id="L61">                .requestMatchers(&quot;/api/compromisos/**&quot;, &quot;/api/compromisos&quot;).hasRole(&quot;agente&quot;)</span>
+                // SCRUM-35: solo el agente consulta los intentos rechazados
+<span class="fc" id="L63">                .requestMatchers(&quot;/api/auditoria/**&quot;).hasRole(&quot;agente&quot;)</span>
+<span class="fc" id="L64">                .anyRequest().authenticated());</span>
+
+        // SCRUM-35: cada 401 y 403 queda registrado (hora, usuario y endpoint)
+<span class="fc" id="L67">        http.exceptionHandling(errores -&gt; errores</span>
+<span class="fc" id="L68">                .authenticationEntryPoint(rechazoNoAutenticado)</span>
+<span class="fc" id="L69">                .accessDeniedHandler(rechazoSinPermiso));</span>
+
+<span class="fc" id="L71">        http.oauth2ResourceServer(servidor -&gt; servidor</span>
+<span class="fc" id="L72">                .jwt(jwt -&gt; jwt.jwtAuthenticationConverter(convertidorDeToken()))</span>
+<span class="fc" id="L73">                .authenticationEntryPoint(rechazoNoAutenticado)</span>
+<span class="fc" id="L74">                .accessDeniedHandler(rechazoSinPermiso));</span>
+
+<span class="fc" id="L76">        return http.build();</span>
+    }
+
+    /** Usa los roles de Keycloak y el nombre de usuario (preferred_username). */
+    private JwtAuthenticationConverter convertidorDeToken() {
+<span class="fc" id="L81">        JwtAuthenticationConverter convertidor = new JwtAuthenticationConverter();</span>
+<span class="fc" id="L82">        convertidor.setJwtGrantedAuthoritiesConverter(new KeycloakRolesConverter());</span>
+<span class="fc" id="L83">        convertidor.setPrincipalClaimName(&quot;preferred_username&quot;);</span>
+<span class="fc" id="L84">        return convertidor;</span>
+    }
+
+    /** El frontend Angular (localhost:4200) puede llamar a la API con su token. */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+<span class="fc" id="L90">        CorsConfiguration cors = new CorsConfiguration();</span>
+<span class="fc" id="L91">        cors.setAllowedOrigins(List.of(&quot;http://localhost:4200&quot;));</span>
+<span class="fc" id="L92">        cors.setAllowedMethods(List.of(&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;PATCH&quot;, &quot;DELETE&quot;, &quot;OPTIONS&quot;));</span>
+<span class="fc" id="L93">        cors.setAllowedHeaders(List.of(&quot;*&quot;));</span>
+
+<span class="fc" id="L95">        UrlBasedCorsConfigurationSource fuente = new UrlBasedCorsConfigurationSource();</span>
+<span class="fc" id="L96">        fuente.registerCorsConfiguration(&quot;/**&quot;, cors);</span>
+<span class="fc" id="L97">        return fuente;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EstadoController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">tiquetes-service</a> &gt; <a href="index.source.html" class="el_package">co.edu.univalle.tiquetes.controller</a> &gt; <span class="el_source">EstadoController.java</span></div><h1>EstadoController.java</h1><pre class="source lang-java linenums">package co.edu.univalle.tiquetes.controller;
+
+import co.edu.univalle.tiquetes.config.UsuarioActual;
+import co.edu.univalle.tiquetes.dto.CambiarEstadoRequest;
+import co.edu.univalle.tiquetes.dto.TiqueteResponse;
+import co.edu.univalle.tiquetes.service.CambioEstadoService;
+import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** SCRUM-34: cambiar el estado de un reporte (agente) o cerrarlo (solicitante). */
+@RestController
+@RequestMapping(&quot;/api/tiquetes/{numero}&quot;)
+public class EstadoController {
+
+    private final CambioEstadoService servicio;
+
+<span class="fc" id="L22">    public EstadoController(CambioEstadoService servicio) {</span>
+<span class="fc" id="L23">        this.servicio = servicio;</span>
+<span class="fc" id="L24">    }</span>
+
+    // PUT /api/tiquetes/{numero}/estado   body: {&quot;estado&quot;:&quot;EN_PROGRESO&quot;}
+    @PutMapping(&quot;/estado&quot;)
+    public TiqueteResponse cambiarEstado(@PathVariable Long numero,
+            @Valid @RequestBody CambiarEstadoRequest datos,
+            Authentication usuario) {
+<span class="fc" id="L31">        return servicio.cambiarEstado(numero, datos.estado(), UsuarioActual.soloReportesDe(usuario));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

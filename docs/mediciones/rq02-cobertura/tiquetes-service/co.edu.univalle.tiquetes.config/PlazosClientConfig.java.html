@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PlazosClientConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">tiquetes-service</a> &gt; <a href="index.source.html" class="el_package">co.edu.univalle.tiquetes.config</a> &gt; <span class="el_source">PlazosClientConfig.java</span></div><h1>PlazosClientConfig.java</h1><pre class="source lang-java linenums">package co.edu.univalle.tiquetes.config;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
+
+import java.time.Duration;
+
+/**
+ * Cliente HTTP hacia plazos-service.
+ * Los timeouts se leen de application.yml (exigido por RQ-01): sin ellos,
+ * una llamada a un servicio caído tarda lo que el sistema operativo quiera.
+ */
+@Configuration
+<span class="fc" id="L17">public class PlazosClientConfig {</span>
+
+    @Bean
+    public RestClient plazosRestClient(
+            @Value(&quot;${plazos.url}&quot;) String url,
+            @Value(&quot;${plazos.timeout-conexion}&quot;) Duration timeoutConexion,
+            @Value(&quot;${plazos.timeout-lectura}&quot;) Duration timeoutLectura) {
+
+<span class="fc" id="L25">        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();</span>
+<span class="fc" id="L26">        factory.setConnectTimeout(timeoutConexion);</span>
+<span class="fc" id="L27">        factory.setReadTimeout(timeoutLectura);</span>
+
+<span class="fc" id="L29">        return RestClient.builder()</span>
+<span class="fc" id="L30">                .baseUrl(url)</span>
+<span class="fc" id="L31">                .requestFactory(factory)</span>
+<span class="fc" id="L32">                .build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

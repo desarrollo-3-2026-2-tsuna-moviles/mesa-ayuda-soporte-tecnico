@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReaperturaService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">tiquetes-service</a> &gt; <a href="index.source.html" class="el_package">co.edu.univalle.tiquetes.service</a> &gt; <span class="el_source">ReaperturaService.java</span></div><h1>ReaperturaService.java</h1><pre class="source lang-java linenums">package co.edu.univalle.tiquetes.service;
+
+import co.edu.univalle.tiquetes.domain.EstadoTiquete;
+import co.edu.univalle.tiquetes.domain.HistorialAsignacion;
+import co.edu.univalle.tiquetes.domain.Tiquete;
+import co.edu.univalle.tiquetes.dto.TiqueteResponse;
+import co.edu.univalle.tiquetes.evento.PublicadorEventos;
+import co.edu.univalle.tiquetes.exception.AccesoDenegadoException;
+import co.edu.univalle.tiquetes.exception.RecursoNoEncontradoException;
+import co.edu.univalle.tiquetes.exception.ReaperturaInvalidaException;
+import co.edu.univalle.tiquetes.repository.HistorialAsignacionRepository;
+import co.edu.univalle.tiquetes.repository.TiqueteRepository;
+import java.time.LocalDateTime;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * SCRUM-50 (RF-10, opcional): el solicitante reabre su reporte cerrado
+ * dentro de los 3 días siguientes al cierre, dejando un motivo.
+ * El reporte vuelve a ASIGNADO con el mismo responsable y queda
+ * como un movimiento más en el historial.
+ */
+@Service
+public class ReaperturaService {
+
+    public static final int DIAS_PARA_REABRIR = 3;
+
+    private final TiqueteRepository tiqueteRepository;
+    private final HistorialAsignacionRepository historialRepository;
+    private final PublicadorEventos publicadorEventos;
+
+    public ReaperturaService(TiqueteRepository tiqueteRepository,
+            HistorialAsignacionRepository historialRepository,
+<span class="fc" id="L34">            PublicadorEventos publicadorEventos) {</span>
+<span class="fc" id="L35">        this.tiqueteRepository = tiqueteRepository;</span>
+<span class="fc" id="L36">        this.historialRepository = historialRepository;</span>
+<span class="fc" id="L37">        this.publicadorEventos = publicadorEventos;</span>
+<span class="fc" id="L38">    }</span>
+
+    /**
+     * @param soloDe  nombre del solicitante si la seguridad está activa; null en las pruebas sin seguridad
+     * @param usuario quien hace la reapertura (para el historial)
+     * @param ahora   fecha actual; llega como parámetro para poder probar el plazo de 3 días
+     */
+    @Transactional
+    public TiqueteResponse reabrir(Long numero, String motivo, String soloDe, String usuario, LocalDateTime ahora) {
+<span class="fc" id="L47">        Tiquete tiquete = tiqueteRepository.findById(numero)</span>
+<span class="pc" id="L48">                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;No existe el reporte &quot; + numero));</span>
+
+<span class="fc bfc" id="L50" title="All 4 branches covered.">        if (soloDe != null &amp;&amp; !soloDe.equals(tiquete.getSolicitante())) {</span>
+<span class="fc" id="L51">            throw new AccesoDenegadoException(&quot;El reporte &quot; + numero + &quot; no es tuyo&quot;);</span>
+        }
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (tiquete.getEstado() != EstadoTiquete.CERRADO) {</span>
+<span class="fc" id="L54">            throw new ReaperturaInvalidaException(</span>
+<span class="fc" id="L55">                    &quot;Solo se puede reabrir un reporte CERRADO; este está &quot; + tiquete.getEstado());</span>
+        }
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        if (tiquete.getFechaCierre() == null</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">                || ahora.isAfter(tiquete.getFechaCierre().plusDays(DIAS_PARA_REABRIR))) {</span>
+<span class="fc" id="L59">            throw new ReaperturaInvalidaException(</span>
+                    &quot;Ya pasaron más de &quot; + DIAS_PARA_REABRIR + &quot; días desde el cierre del reporte &quot; + numero);
+        }
+
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        String realizadoPor = usuario != null ? usuario : tiquete.getSolicitante();</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (realizadoPor == null) {</span>
+<span class="fc" id="L65">            realizadoPor = &quot;solicitante&quot;;</span>
+        }
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">        String responsable = tiquete.getResponsable() != null ? tiquete.getResponsable() : &quot;sin asignar&quot;;</span>
+
+        // El movimiento queda en el historial con el motivo
+<span class="fc" id="L70">        historialRepository.save(new HistorialAsignacion(</span>
+                tiquete,
+                realizadoPor,
+<span class="fc" id="L73">                tiquete.getResponsable(),</span>
+                responsable,
+                EstadoTiquete.CERRADO,
+                ahora,
+<span class="fc" id="L77">                motivo.trim()));</span>
+
+<span class="fc" id="L79">        tiquete.setEstado(EstadoTiquete.ASIGNADO);</span>
+<span class="fc" id="L80">        tiquete.setFechaCierre(null);</span>
+<span class="fc" id="L81">        Tiquete guardado = tiqueteRepository.save(tiquete);</span>
+
+        // RF-06: el cambio CERRADO -&gt; ASIGNADO también se publica
+<span class="fc" id="L84">        publicadorEventos.publicarCambioDeEstado(guardado, EstadoTiquete.CERRADO);</span>
+<span class="fc" id="L85">        return TiqueteResponse.desde(guardado);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

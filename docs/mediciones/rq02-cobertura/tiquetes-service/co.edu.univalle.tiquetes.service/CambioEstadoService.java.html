@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CambioEstadoService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">tiquetes-service</a> &gt; <a href="index.source.html" class="el_package">co.edu.univalle.tiquetes.service</a> &gt; <span class="el_source">CambioEstadoService.java</span></div><h1>CambioEstadoService.java</h1><pre class="source lang-java linenums">package co.edu.univalle.tiquetes.service;
+
+import co.edu.univalle.tiquetes.domain.EstadoTiquete;
+import co.edu.univalle.tiquetes.domain.Tiquete;
+import co.edu.univalle.tiquetes.dto.TiqueteResponse;
+import co.edu.univalle.tiquetes.evento.PublicadorEventos;
+import co.edu.univalle.tiquetes.exception.AccesoDenegadoException;
+import co.edu.univalle.tiquetes.exception.CambioDeEstadoInvalidoException;
+import co.edu.univalle.tiquetes.exception.RecursoNoEncontradoException;
+import co.edu.univalle.tiquetes.repository.TiqueteRepository;
+import java.time.LocalDateTime;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * SCRUM-34: cambio de estado de un reporte según la matriz de autorización.
+ *
+ * Agente (cambios permitidos):
+ *   ASIGNADO -&gt; EN_PROGRESO -&gt; RESUELTO -&gt; CERRADO
+ *   RESUELTO -&gt; EN_PROGRESO   (si la solución no sirvió)
+ *   Para pasar de ABIERTO a ASIGNADO se usa PUT /asignacion (RF-05).
+ *
+ * Solicitante:
+ *   Solo puede cerrar su propio reporte y solo si está RESUELTO.
+ */
+@Service
+public class CambioEstadoService {
+
+    private final TiqueteRepository repositorio;
+    private final PublicadorEventos publicadorEventos;
+
+<span class="fc" id="L32">    public CambioEstadoService(TiqueteRepository repositorio, PublicadorEventos publicadorEventos) {</span>
+<span class="fc" id="L33">        this.repositorio = repositorio;</span>
+<span class="fc" id="L34">        this.publicadorEventos = publicadorEventos;</span>
+<span class="fc" id="L35">    }</span>
+
+    /**
+     * @param soloDe nombre del solicitante si quien pide el cambio es solicitante;
+     *               null si es agente.
+     */
+    @Transactional
+    public TiqueteResponse cambiarEstado(Long numero, EstadoTiquete nuevo, String soloDe) {
+<span class="fc" id="L43">        Tiquete tiquete = repositorio.findById(numero)</span>
+<span class="pc" id="L44">                .orElseThrow(() -&gt; new RecursoNoEncontradoException(&quot;No existe el reporte &quot; + numero));</span>
+<span class="fc" id="L45">        EstadoTiquete actual = tiquete.getEstado();</span>
+
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (soloDe != null) {</span>
+<span class="fc" id="L48">            validarCambioDelSolicitante(tiquete, nuevo, soloDe);</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        } else if (!esCambioPermitidoAlAgente(actual, nuevo)) {</span>
+<span class="fc" id="L50">            throw new CambioDeEstadoInvalidoException(</span>
+                    &quot;El reporte &quot; + numero + &quot; no puede pasar de &quot; + actual + &quot; a &quot; + nuevo);
+        }
+
+<span class="fc" id="L54">        tiquete.setEstado(nuevo);</span>
+        // SCRUM-50: se guarda cuándo se cerró para el plazo de 3 días de la reapertura
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (nuevo == EstadoTiquete.CERRADO) {</span>
+<span class="fc" id="L57">            tiquete.setFechaCierre(LocalDateTime.now());</span>
+        }
+<span class="fc" id="L59">        Tiquete guardado = repositorio.save(tiquete);</span>
+        // RF-06: todo cambio de estado se publica como evento
+<span class="fc" id="L61">        publicadorEventos.publicarCambioDeEstado(guardado, actual);</span>
+<span class="fc" id="L62">        return TiqueteResponse.desde(guardado);</span>
+    }
+
+    private void validarCambioDelSolicitante(Tiquete tiquete, EstadoTiquete nuevo, String solicitante) {
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (!solicitante.equals(tiquete.getSolicitante())) {</span>
+<span class="fc" id="L67">            throw new AccesoDenegadoException(&quot;El reporte &quot; + tiquete.getId() + &quot; no es tuyo&quot;);</span>
+        }
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (nuevo != EstadoTiquete.CERRADO) {</span>
+<span class="fc" id="L70">            throw new AccesoDenegadoException(&quot;El solicitante solo puede cerrar sus reportes&quot;);</span>
+        }
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (tiquete.getEstado() != EstadoTiquete.RESUELTO) {</span>
+<span class="fc" id="L73">            throw new CambioDeEstadoInvalidoException(</span>
+<span class="fc" id="L74">                    &quot;Solo se puede cerrar un reporte RESUELTO; este está &quot; + tiquete.getEstado());</span>
+        }
+<span class="fc" id="L76">    }</span>
+
+    private boolean esCambioPermitidoAlAgente(EstadoTiquete actual, EstadoTiquete nuevo) {
+<span class="pc bpc" id="L79" title="1 of 4 branches missed.">        if (actual == EstadoTiquete.ASIGNADO &amp;&amp; nuevo == EstadoTiquete.EN_PROGRESO) {</span>
+<span class="fc" id="L80">            return true;</span>
+        }
+<span class="pc bpc" id="L82" title="1 of 4 branches missed.">        if (actual == EstadoTiquete.EN_PROGRESO &amp;&amp; nuevo == EstadoTiquete.RESUELTO) {</span>
+<span class="fc" id="L83">            return true;</span>
+        }
+<span class="pc bpc" id="L85" title="1 of 4 branches missed.">        if (actual == EstadoTiquete.RESUELTO &amp;&amp; nuevo == EstadoTiquete.EN_PROGRESO) {</span>
+<span class="nc" id="L86">            return true;</span>
+        }
+<span class="pc bpc" id="L88" title="1 of 4 branches missed.">        if (actual == EstadoTiquete.RESUELTO &amp;&amp; nuevo == EstadoTiquete.CERRADO) {</span>
+<span class="fc" id="L89">            return true;</span>
+        }
+<span class="fc" id="L91">        return false;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>
